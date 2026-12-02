@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.0</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.1</title><style>
 *{box-sizing:border-box}body{margin:0;background:#e7eef1;color:#233951;font:15px system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-1px}small{color:#5b7082}.toolbar,.foot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;background:white;border:1px solid #aebfca;color:#233951;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#edf6ff}button:focus-visible,select:focus-visible{outline:3px solid #de9e29}button.active{background:#dce9fc;border-color:#5078b6;font-weight:650}.primary{background:#f8cd62;border-color:#c09b3b;font-weight:750}.primary:hover{background:#ffe29a}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.stage{position:relative;border:2px solid #8196aa;border-radius:12px;overflow:hidden;background:#fff;height:clamp(330px,69vh,760px)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.hud:empty{display:none}.hud{position:absolute;top:12px;right:12px;background:#fffef4e8;border:1px solid #aebfca;border-radius:8px;padding:8px 12px;pointer-events:none;max-width:65%;font-weight:650}.foot{justify-content:space-between}#hint{flex:1;min-width:180px;color:#4a6275}#seek{flex:1;min-width:90px;accent-color:#466e9f}#timeline{display:flex;align-items:center;gap:9px;flex:1;min-width:200px}#timeline:not(.show){opacity:.45}#pause{min-width:72px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chip{font-size:11px;background:#fff;border:1px solid #c7d2dd;border-radius:5px;padding:3px 6px}.chip.current{background:#f8cd62;border-color:#c09b3b}.chips[hidden]{display:none}.status{font-variant-numeric:tabular-nums;color:#5b7082;font-size:12px}#tools{display:flex;flex-wrap:wrap;gap:6px}.note{font-size:12px;color:#657888;margin:5px 0} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px;font-size:13px}.stage{height:57vh}.toolbar{gap:5px}}
-</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.0</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
+</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.1</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
 <div class="toolbar"><div id="tools"><button data-tool="draw" class="active">Draw</button><button data-tool="segment">Segment</button><button data-tool="point">Point</button><button data-tool="move">Move</button><button data-tool="erase">Erase</button></div><button id="undo">Undo</button><button id="clear">Clear</button><span class="spacer"></span><button id="edit" disabled>Edit graph</button><button class="primary" id="run">▶ Run</button><button id="pause" disabled>Pause</button><button id="replay" disabled>Replay</button></div>
 <div class="stage"><canvas id="canvas" aria-label="Graph drawing and animated playback area"></canvas><div class="hud" id="hud">Draw a path</div></div>
 <div class="foot"><div id="hint">Drag to draw a curve. Leave empty space to create a break.</div><div id="timeline"><input type="range" id="seek" disabled min="0" max="1000" value="0" aria-label="Animation timeline"><span class="status" id="clock"></span></div><label><input id="quadrant" type="checkbox"> First quadrant only</label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox"> Snap to grid</label><label><input id="beats" type="checkbox"> Show movements</label></div><div id="chips" class="chips" hidden></div><p class="note" hidden>The same coordinate plane is used for drawing and playback. Graph segments and isolated points remain unchanged during animation. Jumps and falls are character movements, not graph connections. Paths are traversed from their leftmost starting component; reverse-directed strokes are normalized by their endpoints. Undo restores the previous edit.</p></main>
@@ -29,7 +29,8 @@ const E=(function engine(){
  points:{name:"Stepping stones",paths:[{pts:[p(-8,-2)]},{pts:[p(-5.7,0)]},{pts:[p(-3.2,-1)]},{pts:[p(-.8,.7)]},{pts:[p(1.7,0)]},{pts:[p(4.2,1.5)]},{pts:[p(6.7,.2)]}]},
  stairs:{name:"Staircase",paths:[{pts:[p(-9,-4),p(-5,-4)]},{pts:[p(-5,-2),p(-1,-2)]},{pts:[p(-1,0),p(3,0)]},{pts:[p(3,2),p(8,2)]}]},
  vertical:{name:"Vertical climb",paths:[{pts:[p(-8,-3),p(-2,-3),p(-2,3),p(8,3)]}]},
- overlap:{name:"Overlapping lines",paths:[{pts:[p(-9,-3),p(-7,2),p(1,2)]},{pts:[p(-1.6,1.7),p(8.5,4.1)]}]}
+ overlap:{name:"Overlapping lines",paths:[{pts:[p(-9,-3),p(-7,2),p(1,2)]},{pts:[p(-1.6,1.7),p(8.5,4.1)]}]},
+ ledge:{name:"Jump to ledge",paths:[{pts:[p(-9,-.3),p(-3.1,-3.25)]},{pts:[p(-2.8,.1),p(8,2.15)]}]}
  };
  function plan(paths,view={left:-10.5,bottom:-8,top:8}){
  const items=paths.filter(s=>s.pts.length).map(s=>({...s,pts:s.pts.slice()})).map(s=>{if(s.pts[0].x>s.pts.at(-1).x+.01){s.pts.reverse();[s.start,s.end]=[s.end,s.start]}return s}).sort((a,b)=>a.pts[0].x-b.pts[0].x||a.pts[0].y-b.pts[0].y);
@@ -95,7 +96,19 @@ const E=(function engine(){
   hold("prepare",last,pointDeparture?.13:.32+Math.min(.12,mishaps*.04),{pointTransfer:pointDeparture});
   const reachable=dx<=3.55&&dy<=2.4&&dy>=-4.5&&gap<=4.25;
   if(reachable){add("jump",last,b,clamp(.55+gap*.22,.65,1.4)/flightRate,{arc:Math.max(.85,1+gap*.22)});hold("land",b,pointArrival?.16:.38,{pointTransfer:pointArrival})}
-  else{const end=p(last.x+Math.min(2.65,Math.max(.55,dx*.52)),last.y-.95);add("miss",last,end,.8/flightRate,{arc:1.35});fail(end,"Gap is out of reach",.85);break}
+  else{
+   // A ledge may be unreachable by the soles but reachable by the hands.
+   // Reuse the approved knee-first exit starting at its two-hand grip.
+   const edgeNext=next.pts[1],theta=edgeNext?angle(b,edgeNext):0;
+   const toWorld=(x,y)=>p(b.x+(x*Math.cos(theta)+y*Math.sin(theta))/105,b.y+(x*Math.sin(theta)-y*Math.cos(theta))/105);
+   const hang=toWorld(-45,160),stand=toWorld(101,0),hx=hang.x-last.x,hy=hang.y-last.y;
+   const catchable=dy>2.4&&dx>=-.15&&dx<=3.55&&edgeNext&&Math.abs(theta)<=Math.PI/6&&dist(b,edgeNext)>=1.2&&hy>=0&&hy<=2.4&&Math.abs(hx)<=3.55&&Math.hypot(hx,hy)<=4.25;
+   if(catchable){
+    add("ledgeJump",last,hang,clamp(.55+Math.hypot(hx,hy)*.22,.65,1.4)/flightRate,{arc:.32,ledgeAnchor:b,platformAngle:theta});
+    add("ledgePull",hang,stand,1.4,{ledgeAnchor:b,platformAngle:theta,ang:theta});
+    next.pts=[stand,...next.pts.slice(1)];
+   }else{const end=p(last.x+Math.min(2.65,Math.max(.55,dx*.52)),last.y-.95);add("miss",last,end,.8/flightRate,{arc:1.35});fail(end,"Gap is out of reach",.85);break}
+  }
  }
  // Group adjacent locomotion clips into acting beats, preserving the exact graph geometry.
  for(let i=0;i<clips.length;){let j=i+1;while(j<clips.length&&clips[j].type===clips[i].type)j++;const start=clips[i].t,end=clips[j-1].t+clips[j-1].d;for(let k=i;k<j;k++){clips[k].beatStart=start;clips[k].beatEnd=end;clips[k].index=k;clips[k].previousBeat=i?clips[i-1].type:null;clips[k].nextBeat=j<clips.length?clips[j].type:null}i=j}
@@ -118,7 +131,7 @@ const E=(function engine(){
 })();const {p,dist,clamp,mix,simplify,presets,plan,sample}=E;
 const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
 let plotted=false,presetKey='',paths=[],asymptotes=[],history=[],tool="draw",mode="edit",drag=null,script=null,elapsed=0,playing=false,W=1000,H=600,S=45,cam=p(0,0),lastTime=0,phase=0;
-const labels={faceplant:"Face-first landing!",getup:"Getting back up",ready:"Ready",run:"Running",struggle:"Uphill struggle",downhill:"Downhill run",slide:"Sliding",climb:"Climbing",crest:"Knee-first ledge exit",brace:"Bracing for descent",recover:"Regaining balance",prepare:"Preparing to jump",jump:"Jumping",miss:"Missed jump",land:"Landing",wobble:"Balancing",wallImpact:"Head impact and recovery",splat:"Splat!",peel:"Recovering",slip:"Losing grip",fall:"Falling",celebrate:"Made it!",look:"Looking for the path",realize:"Uh-oh!",relief:"Made it… whew!"};
+const labels={faceplant:"Face-first landing!",getup:"Getting back up",ready:"Ready",run:"Running",struggle:"Uphill struggle",downhill:"Downhill run",slide:"Sliding",climb:"Climbing",crest:"Knee-first ledge exit",brace:"Bracing for descent",recover:"Regaining balance",prepare:"Preparing to jump",jump:"Jumping",ledgeJump:"Jumping to grab ledge",wallJump:"Jumping to grip wall",ledgePull:"Pulling over ledge",miss:"Missed jump",land:"Landing",wobble:"Balancing",wallImpact:"Head impact and recovery",splat:"Splat!",peel:"Recovering",slip:"Losing grip",fall:"Falling",celebrate:"Made it!",look:"Looking for the path",realize:"Uh-oh!",relief:"Made it… whew!"};
 const clone=v=>JSON.parse(JSON.stringify(v));const hints={draw:"Drag to draw a curve. Leave empty space to create a break.",segment:"Drag from one endpoint to another to create a straight segment.",point:"Click to place an isolated point.",move:"Drag a point or an entire connected stroke.",erase:"Drag across the graph to erase parts of the path."};
 function snapshot(){history.push(clone({paths,asymptotes,plotted,presetKey}));if(history.length>60)history.shift();$("undo").disabled=false}
 function undo(){if(!history.length)return;const a=history.pop();paths=a.paths;asymptotes=a.asymptotes;plotted=!!a.plotted;presetKey=a.presetKey||'';$("preset").value=plotted?presetKey:'';$("undo").disabled=!history.length;render()}
@@ -222,6 +235,29 @@ function stageClimbs(result){
    wall=before;
    crest={...last,type:"crest",a:end[0].a,b:landing.at(-1).b,d:1.55,len:0,ang:first.ang,crestAnchor:last.b,wallAngle:last.ang,platformAngle:first.ang,approaching:false,remaining:0};
    cs.splice(j,k-j,...rest);
+  }
+  // Leap onto a tall wall from a stable approach. Retain the impact/recoil route.
+  const initial=wall[0],prior=out.at(-1);
+  if(initial&&prior&&["run","struggle"].includes(prior.type)&&Math.abs(prior.ang)<.65&&initial.ang>1.2&&initial.ang<1.7&&dist(prior.b,initial.a)<1e-6&&sum(wall)>2.65&&!initial.impactAnchor){
+   const base=initial.a,skip=1.35;
+   const [rise,rest]=split(wall,skip);
+   const target=rise.at(-1).b,ang=rest[0].ang;
+   // A steady straight portion must contain the grip and the initial climb.
+   if(rise.every(c=>Math.abs(c.ang-ang)<.10)&&Math.abs(ang-initial.ang)<.10){
+    let remaining=1.05,cut=out.length;
+    while(cut>0&&remaining>1e-8){
+     const c=out[cut-1];if(!["run","struggle"].includes(c.type)||Math.abs(c.ang-prior.ang)>.12||!c.len)break;
+     remaining-=c.len;cut--;
+    }
+    if(remaining<=0){
+     const takeoffParts=out.slice(cut),[before]=split(takeoffParts,sum(takeoffParts)-1.05);
+     out.splice(cut,out.length-cut,...before);
+     const launch=before.at(-1)?.b||takeoffParts[0].a;
+     out.push({...initial,type:"prepare",a:launch,b:launch,d:.23,len:0,ang:prior.ang,approaching:false,remaining:0});
+     out.push({...initial,type:"wallJump",a:launch,b:target,d:.56,arc:.23,len:0,ang,wallJumpAnchor:base,approaching:false,remaining:0});
+     wall=rest;
+    }
+   }
   }
   const len=sum(wall);
   if(len>1e-8){
@@ -327,7 +363,7 @@ function makePlan(){
  const shown=extendedPaths(true),original=shown.map(s=>({...s,pts:s.pts.map(inv)}));
  const result=stageClimbs(plan(upperSurface(original),{left:(cam.x-W/(2*S)-f.dx)/f.k,bottom:(cam.y-H/(2*S)-f.dy)/f.k,top:(cam.y+H/(2*S)-f.dy)/f.k}));
  // Analyze in native example units so a zoom or fit never changes jump feasibility or slope classifications.
- result.clips=result.clips.map(c=>({...c,a:forward(c.a),b:forward(c.b),...(c.arc?{arc:c.arc*f.k}:{}),...(c.climbPath?{climbPath:c.climbPath.map(forward)}:{}),...(c.crestAnchor?{crestAnchor:forward(c.crestAnchor)}:{}),...(c.impactAnchor?{impactAnchor:forward(c.impactAnchor)}:{})}));result.scale=f.k;return result;
+ result.clips=result.clips.map(c=>({...c,a:forward(c.a),b:forward(c.b),...(c.arc?{arc:c.arc*f.k}:{}),...(c.climbPath?{climbPath:c.climbPath.map(forward)}:{}),...(c.crestAnchor?{crestAnchor:forward(c.crestAnchor)}:{}),...(c.impactAnchor?{impactAnchor:forward(c.impactAnchor)}:{}),...(c.ledgeAnchor?{ledgeAnchor:forward(c.ledgeAnchor)}:{}),...(c.wallJumpAnchor?{wallJumpAnchor:forward(c.wallJumpAnchor)}:{})}));result.scale=f.k;return result;
 }
 $("quadrant").onchange=()=>{edit();positionView();render()};
 function start(){if(!paths.length){$("hint").textContent="Draw a path or select an example first.";return}script=makePlan();if(!script.clips.length)return;mode="play";elapsed=0;playing=true;$("pause").textContent="Pause";$("hint").textContent="";ui();buildChips();render()}
@@ -1337,6 +1373,42 @@ function clearWallHead(M,q,corner,incoming,wall,margin=0){
  const gap=dot2(msub(M.P.head,C),N)-41.25,den=-dot2(D,N);
  return gap<margin&&den>.05?shiftMotion(M,mul2(D,-(margin-gap)/den)):M;
 }
+// The grip and the knee-first pull use the same ledge-local rig. No fictitious wall.
+function ledgeLocal(t,c,phase){
+ return normalized(LabClimb.exit(t).P,[0,-LabClimb.top],-c.platformAngle,phase);
+}
+function ledgeOffset(M,q){
+ const k=105/(script?.scale||1),b=q.clip.ledgeAnchor;
+ return shiftMotion(M,[(b.x-q.x)*k,-(b.y-q.y)*k]);
+}
+function ledgeFlight(q){
+ const c=q.clip,u=q.u,J=ArenaJump.times,ph=q.t/.8;
+ const A=normalized(ArenaJump.jumpAt(J.launch,"up").P,[launchX,-ArenaJump.ground],0,ph);
+ const B=ledgeLocal(.25,c,ph),v=mrot([-45,160],-c.platformAngle);
+ // Convert the grip from the ledge's origin to the flight's nominal support point.
+ // The graph sample provides the arc; blend the rig's reaching action separately.
+ const target=shiftMotion(B,[-v[0],-v[1]]);
+ return reachFlight(A,target,u);
+}
+function reachFlight(A,B,u){return blendMotion(A,B,msmooth(clamp(u/.88,0,1)))}
+function clearLedgeFlight(M,q){
+ const c=q.clip,k=105/(script?.scale||1),v=[(q.x-c.ledgeAnchor.x)*k,-(q.y-c.ledgeAnchor.y)*k],h=mrot(madd(M.P.head,v),c.platformAngle),R=42;
+ // Approach an exposed edge from its left. Clear the head's entire circular outline.
+ // Ease the lateral correction in before the head reaches the level of the ledge.
+ const y=Math.abs(h[1]),limit=y<R?-Math.sqrt(Math.max(0,R*R-y*y)):0;
+ const weight=y<=R?1:msmooth((R+65-y)/65),dx=Math.min(0,(limit-h[0]))*weight;
+ return dx<0?shiftMotion(M,mrot([dx,0],-c.platformAngle)):M;
+}
+function wallJumpFlight(q){
+ const c=q.clip,u=q.u,J=ArenaJump.times,ph=q.t/.8;
+ const A=normalized(ArenaJump.jumpAt(J.launch,"up").P,[launchX,-ArenaJump.ground],0,ph);
+ const B=normalized(LabClimb.ladder(0).P,[0,0],Math.PI/2-c.ang,ph);
+ let M=reachFlight(A,B,u);
+ const k=105/(script?.scale||1),base=c.wallJumpAnchor,N=[-Math.sin(c.ang),-Math.cos(c.ang)],offset=[(q.x-base.x)*k,-(q.y-base.y)*k];
+ const gap=dot2(madd(M.P.head,offset),N)-41.25;
+ if(gap<0)M=shiftMotion(M,mul2(N,-gap));
+ return M;
+}
 function motionCore(q){
  const c=q.clip,u=q.u,a=motionAngle(q),ph=stridePhase(q),time=q.t,beat=Math.max(.001,c.beatEnd-c.beatStart),z=clamp((time-c.beatStart)/beat,0,1),base=()=>normalized(ArenaBase.pose(ph,"exaggerated"),[0,-ArenaBase.ground],0,ph);
  if(q.type==="run"||q.type==="struggle"||q.type==="downhill"){
@@ -1351,6 +1423,9 @@ function motionCore(q){
   const P=ArenaTerrain.skidPose(time/.8);
   return normalized(P,[0,-ArenaTerrain.ground],-a,ph);
  }
+ if(q.type==="ledgeJump")return clearLedgeFlight(ledgeFlight(q),q);
+ if(q.type==="wallJump")return wallJumpFlight(q);
+ if(q.type==="ledgePull")return ledgeOffset(ledgeLocal(mlerp(.25,2.55,u),c,time/.8),q);
  if(q.type==="wallImpact")return collisionPose(q);
  if(q.type==="climb"&&c.climbSteps){
   const Q=LabClimb.ladder(u*c.climbSteps*LabClimb.cycle,c.climbSteps),r=Math.PI/2-q.ang;
@@ -1433,7 +1508,7 @@ function mappedMotion(q){
   P=blendMotion(A,P,w);
  }
  // Interpolate at state boundaries. No per-graph-sample restart of the gait.
- const matchedJumpBoundary=(["jump","miss"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump");
+ const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump");
  if(q.type==="wallImpact"&&after<.14){
   const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),offset),P,msmooth(after/.14));P=clearIncoming(P,q,c.impactAnchor,c.ang)}
  }
@@ -1444,7 +1519,7 @@ function mappedMotion(q){
   P=clearIncoming(P,q,c.impactAnchor,c.impactIncoming,c.ang);
   if(after<.44)P=clearWallHead(P,q,c.impactAnchor,c.impactIncoming,c.ang);
  }
- const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):c.previousBeat==="crest"?.22:q.type==="climb"?.22:.15;
+ const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):["crest","ledgePull"].includes(c.previousBeat)?.22:q.type==="climb"?.22:.15;
  if(c.previousBeat&&!matchedJumpBoundary&&after<blendTime&&q.type!=="fall"&&q.type!=="faceplant"&&q.type!=="crest"&&q.type!=="wallImpact"&&c.previousBeat!=="wallImpact"){
   const previous=beatEndSample(q);
   if(previous)P=blendMotion(motionCore(previous),P,msmooth(after/blendTime));
