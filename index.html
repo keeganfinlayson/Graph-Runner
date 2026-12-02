@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.2</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.3</title><style>
 *{box-sizing:border-box}body{margin:0;background:#e7eef1;color:#233951;font:15px system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-1px}small{color:#5b7082}.toolbar,.foot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;background:white;border:1px solid #aebfca;color:#233951;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#edf6ff}button:focus-visible,select:focus-visible{outline:3px solid #de9e29}button.active{background:#dce9fc;border-color:#5078b6;font-weight:650}.primary{background:#f8cd62;border-color:#c09b3b;font-weight:750}.primary:hover{background:#ffe29a}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.stage{position:relative;border:2px solid #8196aa;border-radius:12px;overflow:hidden;background:#fff;height:clamp(330px,69vh,760px)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.hud:empty{display:none}.hud{position:absolute;top:12px;right:12px;background:#fffef4e8;border:1px solid #aebfca;border-radius:8px;padding:8px 12px;pointer-events:none;max-width:65%;font-weight:650}.foot{justify-content:space-between}#hint{flex:1;min-width:180px;color:#4a6275}#seek{flex:1;min-width:90px;accent-color:#466e9f}#timeline{display:flex;align-items:center;gap:9px;flex:1;min-width:200px}#timeline:not(.show){opacity:.45}#pause{min-width:72px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chip{font-size:11px;background:#fff;border:1px solid #c7d2dd;border-radius:5px;padding:3px 6px}.chip.current{background:#f8cd62;border-color:#c09b3b}.chips[hidden]{display:none}.status{font-variant-numeric:tabular-nums;color:#5b7082;font-size:12px}#tools{display:flex;flex-wrap:wrap;gap:6px}.note{font-size:12px;color:#657888;margin:5px 0} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px;font-size:13px}.stage{height:57vh}.toolbar{gap:5px}}
-</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.2</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
+</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.3</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
 <div class="toolbar"><div id="tools"><button data-tool="draw" class="active">Draw</button><button data-tool="segment">Segment</button><button data-tool="point">Point</button><button data-tool="move">Move</button><button data-tool="erase">Erase</button></div><button id="undo">Undo</button><button id="clear">Clear</button><span class="spacer"></span><button id="edit" disabled>Edit graph</button><button class="primary" id="run">▶ Run</button><button id="pause" disabled>Pause</button><button id="replay" disabled>Replay</button></div>
 <div class="stage"><canvas id="canvas" aria-label="Graph drawing and animated playback area"></canvas><div class="hud" id="hud">Draw a path</div></div>
 <div class="foot"><div id="hint">Drag to draw a curve. Leave empty space to create a break.</div><div id="timeline"><input type="range" id="seek" disabled min="0" max="1000" value="0" aria-label="Animation timeline"><span class="status" id="clock"></span></div><label><input id="quadrant" type="checkbox"> First quadrant only</label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox"> Snap to grid</label><label><input id="beats" type="checkbox"> Show movements</label></div><div id="chips" class="chips" hidden></div><p class="note" hidden>The same coordinate plane is used for drawing and playback. Graph segments and isolated points remain unchanged during animation. Jumps and falls are character movements, not graph connections. Paths are traversed from their leftmost starting component; reverse-directed strokes are normalized by their endpoints. Undo restores the previous edit.</p></main>
@@ -52,7 +52,7 @@ const E=(function engine(){
  }
  function recover(q,ang){
   hold("faceplant",q,.46,{surfaceLanding:true,ang});
-  hold("getup",q,.73,{surfaceLanding:true,ang});
+  hold("getup",q,1.28,{surfaceLanding:true,ang});
  }
  const flightDuration=(a,b)=>clamp(.28+Math.sqrt(Math.max(.1,Math.abs(b.y-a.y)))*.19,.38,1.08);
  const add=(type,a,b,d,extra={})=>{d=Math.max(.035,d);clips.push({type,a,b,t:time,d,fatigue,mishaps,travel,...extra});time+=d;if(extra.len)travel+=extra.len};
@@ -758,7 +758,7 @@ function drawFigure(P,p,style){const near='#292b30',far='#858a95';
  leg(P,0,near);arm(P,0,near);oval(P.hip[0],P.hip[1],7,7,'#d83039',2);
  stroke([[P.sh[0]-12,P.sh[1]-5],[P.sh[0]+15,P.sh[1]-5]],'#d83039',12);
  const [hx,hy]=P.head;oval(hx,hy,39,39,'#2a2b30',4.5);
- const yaw=P.yaw||0;g.save();g.translate(hx,hy);g.fillStyle='#fff';g.beginPath();g.moveTo(1-25*yaw,-6);g.quadraticCurveTo(15-24*yaw,3,26-23*yaw,4);g.quadraticCurveTo(13-24*yaw,25,1-25*yaw,-6);g.fill();g.beginPath();g.moveTo(30-18*yaw,3);g.lineTo(36-6*yaw,-6);g.quadraticCurveTo(35-9*yaw,16,30-18*yaw,3);g.fill();g.restore();
+ const yaw=P.yaw||0;g.save();g.translate(hx,hy);if(P.headPitch)g.rotate(P.headPitch);g.fillStyle='#fff';g.beginPath();g.moveTo(1-25*yaw,-6);g.quadraticCurveTo(15-24*yaw,3,26-23*yaw,4);g.quadraticCurveTo(13-24*yaw,25,1-25*yaw,-6);g.fill();g.beginPath();g.moveTo(30-18*yaw,3);g.lineTo(36-6*yaw,-6);g.quadraticCurveTo(35-9*yaw,16,30-18*yaw,3);g.fill();g.restore();
 }
 function guides(P,p,style){
  g.save();g.globalAlpha=.75;for(let i=0;i<2;i++){const color=i?'#8c9ab2':'#d83039',L=P.limbs[i],pts=[];for(let j=0;j<=60;j++){let Q=pose(j/60,style);pts.push(Q.limbs[i].hand)}g.setLineDash([3,5]);stroke(pts,color,1.4);g.setLineDash([]);for(const v of [L.root,L.el,L.hand])oval(v[0],v[1],3,3,'white',1);if(L.contact)oval(L.shoe?L.shoe.x+L.shoe.pivot:L.f[0]+5,ground+2,8,3,color)}g.restore();
@@ -1371,13 +1371,13 @@ function motionAngle(q){
 function normalized(P,offset=[0,-ArenaBase.ground],rot=0,phase=0){
  // Rotate a complete pose, including its fixed-length limbs, into canvas coordinates.
  const f=v=>mrot(madd(v,offset),rot);
- return {P:{hip:f(P.hip),sh:f(P.sh),head:f(P.head),yaw:P.yaw||0,limbs:P.limbs.map(l=>({...l,legRoot:f(l.legRoot||P.hip),k:f(l.k),f:f(l.f),root:f(l.root),el:f(l.el),hand:f(l.hand),shoe:{...l.shoe,a:(l.shoe?.a||0)+rot}}))},phase,rot};
+ return {P:{hip:f(P.hip),sh:f(P.sh),head:f(P.head),yaw:P.yaw||0,...(P.headPitch===undefined?{}:{headPitch:P.headPitch+rot}),limbs:P.limbs.map(l=>({...l,legRoot:f(l.legRoot||P.hip),k:f(l.k),f:f(l.f),root:f(l.root),el:f(l.el),hand:f(l.hand),shoe:{...l.shoe,a:(l.shoe?.a||0)+rot}}))},phase,rot};
 }
 function actionNormalized(rig,hip,phase,rotation=0){const r=normalized(rig.P,[0,0],rig.rot+rotation,phase);const shift=v=>madd(v,hip);r.P.hip=shift(r.P.hip);r.P.sh=shift(r.P.sh);r.P.head=shift(r.P.head);r.P.limbs=r.P.limbs.map(l=>({...l,legRoot:shift(l.legRoot),k:shift(l.k),f:shift(l.f),root:shift(l.root),el:shift(l.el),hand:shift(l.hand)}));return r}
 function blendMotion(A,B,w){
  if(w<=0)return A;if(w>=1)return B;
  const a=A.P,b=B.P,hip=mpt(a.hip,b.hip,w),sh=mstep(hip,60,mangle(ma(a.hip,a.sh),ma(b.hip,b.sh),w));
- const head=madd(sh,mpt(msub(a.head,a.sh),msub(b.head,b.sh),w)),P={hip,sh,head,yaw:mlerp(a.yaw||0,b.yaw||0,w),limbs:[]};
+ const head=madd(sh,mpt(msub(a.head,a.sh),msub(b.head,b.sh),w)),P={hip,sh,head,yaw:mlerp(a.yaw||0,b.yaw||0,w),...(a.headPitch===undefined&&b.headPitch===undefined?{}:{headPitch:mangle(a.headPitch||0,b.headPitch||0,w)}),limbs:[]};
  for(let i=0;i<2;i++){
   const l=a.limbs[i],r=b.limbs[i],lr=madd(hip,mpt(msub(l.legRoot,a.hip),msub(r.legRoot,b.hip),w)),root=madd(sh,mpt(msub(l.root,a.sh),msub(r.root,b.sh),w));
   const k=mstep(lr,42,mangle(ma(l.legRoot,l.k),ma(r.legRoot,r.k),w)),f=mstep(k,42,mangle(ma(l.k,l.f),ma(r.k,r.f),w));
@@ -1471,8 +1471,7 @@ function wallJumpFlight(q){
 }
 // Put the body outline (rather than a fixed hip offset) against the landing
 // surface. All limbs retain their approved lengths and the pose remains intact.
-function groundedAction(rig,phase,ang=0){
- const M=actionNormalized(rig,[0,0],phase),P=M.P;
+function groundPose(P,phase,ang=0){
  let floor=Math.max(P.head[1]+41.25,P.sh[1]+16,P.hip[1]+16);
  for(const L of P.limbs){
   floor=Math.max(floor,L.k[1]+8,L.el[1]+7,L.hand[1]+9);
@@ -1480,17 +1479,46 @@ function groundedAction(rig,phase,ang=0){
  }
  return normalized(P,[0,-floor],-ang,phase);
 }
+function groundedAction(rig,phase,ang=0){return groundPose(actionNormalized(rig,[0,0],phase).P,phase,ang)}
+// Face-down landing and head-first recovery. The supporting limbs, hip and
+// shoulder stay stationary during the initial independent neck movement.
+const fallR=Math.PI/180,neckLength=Math.hypot(12,43);
+function recoveryIK(root,target,A,B,side){
+ const delta=msub(target,root),d=Math.hypot(...delta)||.001,reach=clamp(d,Math.abs(A-B)+.001,A+B-.001),n=mul2(delta,1/d),x=(A*A-B*B+reach*reach)/(2*reach),h=side*Math.sqrt(Math.max(0,A*A-x*x));
+ return {mid:madd(root,madd(mul2(n,x),[-n[1]*h,n[0]*h])),end:madd(root,mul2(n,reach))};
+}
+function recoveryKey(hip,pitch,neck,face,hands,feet){
+ const sh=mstep(hip,60,pitch*fallR),head=mstep(sh,neckLength,neck*fallR),P={hip,sh,head,headPitch:face*fallR,limbs:[]};
+ for(let i=0;i<2;i++){
+  const root=madd(sh,[i?-2:2,i?-1:1]),arm=recoveryIK(root,hands[i],29,26,i?1:-1),leg=recoveryIK(hip,feet[i],42,42,1);
+  P.limbs.push({root,el:arm.mid,hand:arm.end,legRoot:hip,k:leg.mid,f:leg.end,contact:true,shoe:{a:0,pivot:0}});
+ }
+ return normalized(P,[0,0],0,0);
+}
+const proneNeck=-Math.asin(20.25/neckLength)/fallR;
+const spreadProne=recoveryKey([-46,-21],0,proneNeck,88,[[62,-10],[-34,-10]],[[-125,-11],[-119,-11]]);
+const headLift=recoveryKey([-46,-21],0,-67,39,[[62,-10],[-34,-10]],[[-125,-11],[-119,-11]]);
+const handsIn=recoveryKey([-46,-21],0,-67,29,[[40,-10],[-6,-10]],[[-125,-11],[-119,-11]]);
+const chestLift=recoveryKey([-46,-24],-42,-55,18,[[12,-10],[-13,-10]],[[-98,-11],[-70,-11]]);
+const kneelingRise=recoveryKey([-28,-43],-50,-66,8,[[28,-45],[-15,-43]],[[-70,-11],[2,-11]]);
+const recoveredStand=recoveryKey([0,-83],-83,-74,0,[[22,-90],[-11,-93]],[[-13,-11],[16,-11]]);
+const recoveryKeys=[[0,spreadProne],[.24,headLift],[.40,handsIn],[.64,chestLift],[.83,kneelingRise],[1,recoveredStand]];
+function recoveryMotion(u,phase,ang){
+ let j=1;while(j<recoveryKeys.length-1&&u>recoveryKeys[j][0])j++;
+ const [a,A]=recoveryKeys[j-1],[b,B]=recoveryKeys[j],M=blendMotion(A,B,msmooth((u-a)/(b-a)));
+ return groundPose(M.P,phase,ang);
+}
+function forwardAir(pitch,phase){
+ const A=actionNormalized(ArenaAction.panic,[0,0],phase,pitch*fallR);
+ A.P.headPitch=pitch*fallR;
+ return A;
+}
 function dropMotion(q){
  const c=q.clip,u=q.u,phase=q.t/.8;
- if(q.type==="dropOut"){
-  const Q=ArenaAction.actionAt(.95+1.19*u,"fall");
-  return groundedAction(Q.rig,phase);
- }
- const Q=ArenaAction.actionAt(2.15+.35*u,"fall");
- const ang=(c.ang||0)*msmooth(clamp((u-.60)/.4,0,1));
- const airborne=groundedAction(Q.rig,phase,ang);
- const prone=groundedAction(ArenaAction.prone,phase,c.ang||0);
- return blendMotion(airborne,prone,msmooth(clamp((u-.78)/.22,0,1)));
+ if(q.type==="dropOut"||q.type==="fall")return groundPose(forwardAir(14+48*msmooth(u),phase).P,phase,0);
+ const ang=c.ang||0,air=forwardAir(42+34*msmooth(u),phase);
+ const approach=blendMotion(air,spreadProne,msmooth(clamp((u-.46)/.54,0,1)));
+ return groundPose(approach.P,phase,ang*msmooth(clamp((u-.46)/.54,0,1)));
 }
 function motionCore(q){
  const c=q.clip,u=q.u,a=motionAngle(q),ph=stridePhase(q),time=q.t,beat=Math.max(.001,c.beatEnd-c.beatStart),z=clamp((time-c.beatStart)/beat,0,1),base=()=>normalized(ArenaBase.pose(ph,"exaggerated"),[0,-ArenaBase.ground],0,ph);
@@ -1539,24 +1567,9 @@ function motionCore(q){
   const P=ArenaJump.jumpAt(t,kind).P;
   return normalized(P,[dx,-ArenaJump.ground],0,t/.8);
  }
- if(["dropOut","dropIn","steepFall"].includes(q.type))return dropMotion(q);
- if(q.type==="faceplant"&&c.surfaceLanding)return groundedAction(ArenaAction.prone,time/.8,c.ang);
- if(q.type==="getup"&&c.surfaceLanding){
-  const Q=ArenaAction.actionAt(1.75+1.55*u,"faceplant");
-  return groundedAction(Q.rig,time/.8,c.ang);
- }
- if(q.type==="fall"){
-  // Approved tumble, then face-first arrival on the designated asymptote continuation.
-  const t=.95+1.2*z,Q=ArenaAction.actionAt(t,"fall");
-  let r=actionNormalized(Q.rig,[0,-65],time/.8);
-  if(c.nextBeat==="faceplant"&&z>.82)r=blendMotion(r,actionNormalized(ArenaAction.prone,[0,-48],time/.8),msmooth((z-.82)/.18));
-  return r;
- }
- if(q.type==="faceplant"){return actionNormalized(ArenaAction.prone,[0,-48],time/.8)}
- if(q.type==="getup"){
-  const Q=ArenaAction.actionAt(1.75+1.55*u,"faceplant");
-  return actionNormalized(Q.rig,[0,Q.y-ArenaAction.ground],time/.8);
- }
+ if(["dropOut","dropIn","steepFall","fall"].includes(q.type))return dropMotion(q);
+ if(q.type==="faceplant")return recoveryMotion(0,time/.8,c.surfaceLanding?c.ang:0);
+ if(q.type==="getup")return recoveryMotion(u,time/.8,c.surfaceLanding?c.ang:0);
  if(q.type==="splat"||q.type==="peel"){
   const Q=ArenaAction.actionAt(q.type==="splat"?.88+.40*u:1.28+1.07*u,"collision");
   return actionNormalized(Q.rig,[Q.x,Q.y-ArenaAction.ground],time/.8);
@@ -1597,7 +1610,7 @@ function mappedMotion(q){
   P=blendMotion(A,P,w);
  }
  // Interpolate at state boundaries. No per-graph-sample restart of the gait.
- const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump")||q.type==="dropIn"||(q.type==="getup"&&c.surfaceLanding);
+ const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump")||q.type==="dropIn"||q.type==="getup"||(q.type==="faceplant"&&c.surfaceLanding);
  if((q.type==="dropOut"||q.type==="steepFall")&&after<.15){
   const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),v=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),v),P,msmooth(after/.15))}
  }
@@ -1611,7 +1624,7 @@ function mappedMotion(q){
   P=clearIncoming(P,q,c.impactAnchor,c.impactIncoming,c.ang);
   if(after<.44)P=clearWallHead(P,q,c.impactAnchor,c.impactIncoming,c.ang);
  }
- const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):["crest","ledgePull"].includes(c.previousBeat)?.22:q.type==="climb"?.22:.15;
+ const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):["crest","ledgePull","getup"].includes(c.previousBeat)?.22:q.type==="climb"?.22:.15;
  if(c.previousBeat&&!matchedJumpBoundary&&after<blendTime&&q.type!=="fall"&&q.type!=="faceplant"&&q.type!=="crest"&&q.type!=="wallImpact"&&c.previousBeat!=="wallImpact"&&q.type!=="dropOut"&&q.type!=="steepFall"){
   const previous=beatEndSample(q);
   if(previous)P=blendMotion(motionCore(previous),P,msmooth(after/blendTime));
