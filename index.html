@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.5</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.6</title><style>
 *{box-sizing:border-box}body{margin:0;background:#e7eef1;color:#233951;font:15px system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-1px}small{color:#5b7082}.toolbar,.foot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;background:white;border:1px solid #aebfca;color:#233951;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#edf6ff}button:focus-visible,select:focus-visible{outline:3px solid #de9e29}button.active{background:#dce9fc;border-color:#5078b6;font-weight:650}.primary{background:#f8cd62;border-color:#c09b3b;font-weight:750}.primary:hover{background:#ffe29a}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.stage{position:relative;border:2px solid #8196aa;border-radius:12px;overflow:hidden;background:#fff;height:clamp(330px,69vh,760px)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.hud:empty{display:none}.hud{position:absolute;top:12px;right:12px;background:#fffef4e8;border:1px solid #aebfca;border-radius:8px;padding:8px 12px;pointer-events:none;max-width:65%;font-weight:650}.foot{justify-content:space-between}#hint{flex:1;min-width:180px;color:#4a6275}#seek{flex:1;min-width:90px;accent-color:#466e9f}#timeline{display:flex;align-items:center;gap:9px;flex:1;min-width:200px}#timeline:not(.show){opacity:.45}#pause{min-width:72px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chip{font-size:11px;background:#fff;border:1px solid #c7d2dd;border-radius:5px;padding:3px 6px}.chip.current{background:#f8cd62;border-color:#c09b3b}.chips[hidden]{display:none}.status{font-variant-numeric:tabular-nums;color:#5b7082;font-size:12px}#tools{display:flex;flex-wrap:wrap;gap:6px}.note{font-size:12px;color:#657888;margin:5px 0} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px;font-size:13px}.stage{height:57vh}.toolbar{gap:5px}}
-</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.5</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
+</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.6</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
 <div class="toolbar"><div id="tools"><button data-tool="draw" class="active">Draw</button><button data-tool="segment">Segment</button><button data-tool="point">Point</button><button data-tool="move">Move</button><button data-tool="erase">Erase</button></div><button id="undo">Undo</button><button id="clear">Clear</button><span class="spacer"></span><button id="edit" disabled>Edit graph</button><button class="primary" id="run">▶ Run</button><button id="pause" disabled>Pause</button><button id="replay" disabled>Replay</button></div>
 <div class="stage"><canvas id="canvas" aria-label="Graph drawing and animated playback area"></canvas><div class="hud" id="hud">Draw a path</div></div>
 <div class="foot"><div id="hint">Drag to draw a curve. Leave empty space to create a break.</div><div id="timeline"><input type="range" id="seek" disabled min="0" max="1000" value="0" aria-label="Animation timeline"><span class="status" id="clock"></span></div><label><input id="quadrant" type="checkbox"> First quadrant only</label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox"> Snap to grid</label><label><input id="beats" type="checkbox"> Show movements</label></div><div id="chips" class="chips" hidden></div><p class="note" hidden>The same coordinate plane is used for drawing and playback. Graph segments and isolated points remain unchanged during animation. Jumps and falls are character movements, not graph connections. Paths are traversed from their leftmost starting component; reverse-directed strokes are normalized by their endpoints. Undo restores the previous edit.</p></main>
@@ -152,7 +152,8 @@ const E=(function engine(){
   if(dx<-.15){hold("look",last,.4);fail(last,"Next path starts behind the runner",.15);break}
   const pointDeparture=pts.length===1,pointArrival=next.pts.length===1&&j+2<items.length;
   hold("prepare",last,pointDeparture?.13:.32+Math.min(.12,mishaps*.04),{pointTransfer:pointDeparture});
-  const reachable=dx<=3.55&&dy<=2.4&&dy>=-4.5&&gap<=4.25;
+  const overhead=dy>=1.65&&next.pts.length>1&&Math.abs(angle(b,next.pts[1]))<=Math.PI/6&&dist(b,next.pts[1])>=1.2;
+  const reachable=!overhead&&dx<=3.55&&dy<=2.4&&dy>=-4.5&&gap<=4.25;
   if(reachable){add("jump",last,b,clamp(.55+gap*.22,.65,1.4)/flightRate,{arc:Math.max(.85,1+gap*.22)});hold("land",b,pointArrival?.16:.38,{pointTransfer:pointArrival})}
   else{
    // A ledge may be unreachable by the soles but reachable by the hands.
@@ -165,15 +166,19 @@ const E=(function engine(){
    const approach=clips.slice(0,-1);
    for(let i=approach.length-1;i>=0;i--){
     const c=approach[i];if(!["run","downhill","slide","struggle"].includes(c.type)||!c.len)break;
-    if(last.x-c.a.x>3.4)break;
-    if(c.a.x<=hang.x-.85&&hang.y-c.a.y<=2.4&&hang.y-c.a.y>=-.65&&dist(c.a,hang)<=4.25){launch=c.a;trim=approach.length-i;break}
+    if(last.x-c.b.x>3.4)break;
+    const x=hang.x-.65;
+    if(c.a.x<=x&&c.b.x>=c.a.x){
+     const candidate=mix(c.a,c.b,clamp((x-c.a.x)/(c.b.x-c.a.x||1),0,1));
+     if(hang.y-candidate.y>=-.65&&hang.y-candidate.y<=2.4&&dist(candidate,hang)<=4.25){launch=candidate;trim=approach.length-i;break}
+    }
    }
    const hx=hang.x-launch.x,hy=hang.y-launch.y;
-   const catchable=dy>2.4&&dx>=-.15&&dx<=3.55&&edgeNext&&Math.abs(theta)<=Math.PI/6&&dist(b,edgeNext)>=1.2&&hy>=-.65&&hy<=2.4&&hx>=.15&&hx<=3.55&&Math.hypot(hx,hy)<=4.25;
+   const catchable=dy>=1.65&&dx>=-.15&&dx<=3.55&&edgeNext&&Math.abs(theta)<=Math.PI/6&&dist(b,edgeNext)>=1.2&&hy>=-.65&&hy<=2.4&&hx>=.15&&hx<=3.55&&Math.hypot(hx,hy)<=4.25;
    if(catchable){
-    if(trim){clips.splice(clips.length-1-trim);time=clips.length?clips.at(-1).t+clips.at(-1).d:0;travel=clips.length?clips.at(-1).travel+(clips.at(-1).len||0):0;hold("prepare",launch,.12);}
+    if(trim){const removed=clips.splice(clips.length-1-trim);time=clips.length?clips.at(-1).t+clips.at(-1).d:0;travel=clips.length?clips.at(-1).travel+(clips.at(-1).len||0):0;const c=removed[0],len=dist(c.a,launch);if(len>1e-6)add(c.type,c.a,launch,c.d*len/c.len,{ang:c.ang,len,approaching:true,remaining:len});hold("prepare",launch,.10);}
     add("ledgeJump",launch,hang,clamp(.55+Math.hypot(hx,hy)*.22,.65,1.4)/flightRate,{arc:.32,ledgeAnchor:b,platformAngle:theta});
-    add("ledgePull",hang,stand,1.4,{ledgeAnchor:b,platformAngle:theta,ang:theta});
+    add("ledgePull",hang,stand,.95,{ledgeAnchor:b,platformAngle:theta,ang:theta});
     next.pts=[stand,...next.pts.slice(1)];
    }else{const end=p(last.x+Math.min(2.65,Math.max(.55,dx*.52)),last.y-.95);add("miss",last,end,.8/flightRate,{arc:1.35});fail(end,"Gap is out of reach",.85);break}
   }
