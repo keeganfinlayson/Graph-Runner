@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.1</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v1.2</title><style>
 *{box-sizing:border-box}body{margin:0;background:#e7eef1;color:#233951;font:15px system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-1px}small{color:#5b7082}.toolbar,.foot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;background:white;border:1px solid #aebfca;color:#233951;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#edf6ff}button:focus-visible,select:focus-visible{outline:3px solid #de9e29}button.active{background:#dce9fc;border-color:#5078b6;font-weight:650}.primary{background:#f8cd62;border-color:#c09b3b;font-weight:750}.primary:hover{background:#ffe29a}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.stage{position:relative;border:2px solid #8196aa;border-radius:12px;overflow:hidden;background:#fff;height:clamp(330px,69vh,760px)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.hud:empty{display:none}.hud{position:absolute;top:12px;right:12px;background:#fffef4e8;border:1px solid #aebfca;border-radius:8px;padding:8px 12px;pointer-events:none;max-width:65%;font-weight:650}.foot{justify-content:space-between}#hint{flex:1;min-width:180px;color:#4a6275}#seek{flex:1;min-width:90px;accent-color:#466e9f}#timeline{display:flex;align-items:center;gap:9px;flex:1;min-width:200px}#timeline:not(.show){opacity:.45}#pause{min-width:72px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chip{font-size:11px;background:#fff;border:1px solid #c7d2dd;border-radius:5px;padding:3px 6px}.chip.current{background:#f8cd62;border-color:#c09b3b}.chips[hidden]{display:none}.status{font-variant-numeric:tabular-nums;color:#5b7082;font-size:12px}#tools{display:flex;flex-wrap:wrap;gap:6px}.note{font-size:12px;color:#657888;margin:5px 0} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px;font-size:13px}.stage{height:57vh}.toolbar{gap:5px}}
-</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.1</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
+</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v1.2</small></h1><small>Draw a graph. See how he gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
 <div class="toolbar"><div id="tools"><button data-tool="draw" class="active">Draw</button><button data-tool="segment">Segment</button><button data-tool="point">Point</button><button data-tool="move">Move</button><button data-tool="erase">Erase</button></div><button id="undo">Undo</button><button id="clear">Clear</button><span class="spacer"></span><button id="edit" disabled>Edit graph</button><button class="primary" id="run">▶ Run</button><button id="pause" disabled>Pause</button><button id="replay" disabled>Replay</button></div>
 <div class="stage"><canvas id="canvas" aria-label="Graph drawing and animated playback area"></canvas><div class="hud" id="hud">Draw a path</div></div>
 <div class="foot"><div id="hint">Drag to draw a curve. Leave empty space to create a break.</div><div id="timeline"><input type="range" id="seek" disabled min="0" max="1000" value="0" aria-label="Animation timeline"><span class="status" id="clock"></span></div><label><input id="quadrant" type="checkbox"> First quadrant only</label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox"> Snap to grid</label><label><input id="beats" type="checkbox"> Show movements</label></div><div id="chips" class="chips" hidden></div><p class="note" hidden>The same coordinate plane is used for drawing and playback. Graph segments and isolated points remain unchanged during animation. Jumps and falls are character movements, not graph connections. Paths are traversed from their leftmost starting component; reverse-directed strokes are normalized by their endpoints. Undo restores the previous edit.</p></main>
@@ -36,13 +36,38 @@ const E=(function engine(){
  const items=paths.filter(s=>s.pts.length).map(s=>({...s,pts:s.pts.slice()})).map(s=>{if(s.pts[0].x>s.pts.at(-1).x+.01){s.pts.reverse();[s.start,s.end]=[s.end,s.start]}return s}).sort((a,b)=>a.pts[0].x-b.pts[0].x||a.pts[0].y-b.pts[0].y);
  const clips=[];let time=0,failed=false,fatigue=0,mishaps=0,travel=0,pointLandings=0;
  const flightRate=1.55,fallRate=1.4;
+ const steepLimit=-Math.atan(2.8);
+ const steep=(a,b)=>b.y<a.y&&angle(a,b)<steepLimit;
+ // Find the first genuinely walkable, visible section for a falling body's impact.
+ // The angle is measured from the drawn graph; no artificial floor is introduced.
+ function landingOn(pts,from=0,visible=false){
+  for(let i=Math.max(1,from+1);i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],len=dist(a,b),ang=angle(a,b);
+   if(b.x-a.x<1e-6||Math.abs(ang)>Math.atan(.35)||len<1e-6)continue;
+   const q=a;
+   if(visible&&(q.y<view.bottom+.25||q.y>view.top-1.35||q.x<view.left))continue;
+   return {q,ang,index:i-1};
+  }
+  return null;
+ }
+ function recover(q,ang){
+  hold("faceplant",q,.46,{surfaceLanding:true,ang});
+  hold("getup",q,.73,{surfaceLanding:true,ang});
+ }
+ const flightDuration=(a,b)=>clamp(.28+Math.sqrt(Math.max(.1,Math.abs(b.y-a.y)))*.19,.38,1.08);
  const add=(type,a,b,d,extra={})=>{d=Math.max(.035,d);clips.push({type,a,b,t:time,d,fatigue,mishaps,travel,...extra});time+=d;if(extra.len)travel+=extra.len};
  const hold=(type,a,d,extra)=>add(type,a,a,d,extra);
  const fail=(a,reason,dx=1)=>{hold("realize",a,.24);add("fall",a,p(a.x+dx,a.y-12),1.35/fallRate,{reason});failed=true};
  if(!items.length)return {clips,time,failed};
  
- for(let j=0;j<items.length;j++){
-  const s=items[j],pts=s.pts.filter((q,i,a)=>i===0||dist(q,a[i-1])>1e-5),last=pts.at(-1),next=items[j+1];
+ route: for(let j=0;j<items.length;j++){
+  const s=items[j],next=items[j+1],full=s.pts.filter((q,i,a)=>i===0||dist(q,a[i-1])>1e-5);
+  let pts=full,last=pts.at(-1);
+  if(s.end==="asymptote"&&next&&full.length>2){
+   // Stop following the near-vertical tail as soon as footing is lost.
+   const i=full.findIndex((q,i)=>i>0&&steep(full[i-1],q));
+   if(i>0){pts=full.slice(0,i);last=pts.at(-1);}
+  }
   if(pts.length===1){
    // Usually rebound from an isolated point. Recover balance only on every fourth
    // actual point landing with another destination ahead. Replay is deterministic.
@@ -62,6 +87,25 @@ const E=(function engine(){
    let lastImpact=-10,lastAct="run",lastTransitionAt=-10;
    for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],len=dist(a,b),ang=angle(a,b),type=raw[i-1];if(len<1e-5)continue;
+    // Sustained near-vertical descents cannot be run or skied. Detach and
+    // land on the next flatter portion when the fall trajectory clears the graph.
+    if(s.end!=="asymptote"&&steep(a,b)){
+     let k=i;while(k+1<pts.length&&steep(pts[k],pts[k+1]))k++;
+     if(lengths[k]-lengths[i-1]>=.65){
+      const hit=landingOn(pts,k);
+      if(hit&&hit.q.y<a.y-.4&&hit.q.x>=a.x-1e-6){
+       const q=hit.q,dx=q.x-a.x,dy=q.y-a.y;
+       const clear=pts.slice(i,hit.index+1).every(v=>{
+        if(dx<1e-6)return Math.abs(v.x-a.x)<1e-6&&v.y<=a.y+1e-6&&v.y>=q.y-1e-6;
+        const u=clamp((v.x-a.x)/dx,0,1);return v.y<=a.y+dy*u*u+.0001
+       });
+       if(clear){add("steepFall",a,q,flightDuration(a,q),{ang:hit.ang,surfaceLanding:true});recover(q,hit.ang);mishaps++;i=hit.index;lastAct="run";continue;}
+      }else if(!hit&&!next&&pts.slice(i).every((v,k)=>v.y<=(k?pts[i+k-1].y:a.y)+1e-6)){
+       const exit=p(Math.max(a.x+.22,last.x+.15),Math.min(view.bottom-2.5,a.y-2.5));
+       add("dropOut",a,exit,flightDuration(a,exit));failed=true;break route;
+      }
+     }
+    }
     if(i>1&&lengths[i-1]-lastImpact>2.4){
      const d=lengths[i-1],pre=at(d-.85),post=at(d+.85),g1=(a.y-pre.y)/Math.min(.85,d),g2=(post.y-a.y)/Math.min(.85,total-d);
      if(d>.65&&total-d>.65&&g1<-.65&&g2>.70&&Math.abs(wrap(angle(a,post)-angle(pre,a)))>1.5){hold("splat",a,.32,{ang:angle(a,post)});mishaps++;hold("peel",a,.62,{ang:angle(a,post)});lastImpact=d}
@@ -87,7 +131,21 @@ const E=(function engine(){
     add(type,a,b,len/speed,{ang,approaching,remaining,len});
    }
   }
-  if(s.end==="asymptote"){hold("slip",last,.22);if(!next){fail(last,"Asymptote: no landing",.28);break}const target=next.pts[0];const exit=p(last.x,Math.min(view.bottom-5,last.y-3));const entry=p(target.x,Math.max(view.top+5,target.y+3));add("fall",last,exit,.95/fallRate);add("fall",entry,target,1.05/fallRate);hold("faceplant",target,.48);hold("getup",target,.72);mishaps++;continue}
+  if(s.end==="asymptote"){
+   if(!next){fail(last,"Asymptote: no landing",.28);break}
+   const hit=landingOn(next.pts,0,true)||landingOn(next.pts);
+   if(!hit){fail(last,"Asymptote: no landing",.28);break}
+   const target=hit.q;
+   // Leave below the viewport, then immediately enter above the opposite
+   // branch at the landing x-coordinate. The steep off-screen tails are skipped.
+   const exit=p(full.at(-1).x,Math.min(view.bottom-2.6,last.y-2.6));
+   const entry=p(target.x,Math.max(view.top+1.8,target.y+2.6));
+   add("dropOut",last,exit,flightDuration(last,exit),{ang:pts.length>1?angle(pts.at(-2),last):0});
+   add("dropIn",entry,target,flightDuration(entry,target),{ang:hit.ang,surfaceLanding:true});
+   recover(target,hit.ang);
+   next.pts=next.pts.slice(hit.index);
+   mishaps++;continue
+  }
   if(!next){break}
   const b=next.pts[0],dx=b.x-last.x,dy=b.y-last.y,gap=dist(last,b);
   if(gap<.10)continue;
@@ -117,7 +175,9 @@ const E=(function engine(){
  function sample(script,t){
    if(!script.clips.length)return null;
    const c=script.clips.find(c=>t<c.t+c.d)||script.clips[script.clips.length-1],u=clamp((t-c.t)/c.d,0,1);
+   const falling=["dropOut","dropIn","steepFall"].includes(c.type);
    let q=mix(c.a,c.b,c.type==="fall"?u*u:u),localAngle=c.ang||0;
+   if(falling)q.y=c.a.y+(c.b.y-c.a.y)*u*u;
    if(c.climbPath){
     const n=c.climbSteps,z=u*n,step=Math.min(n-1,Math.floor(z)),f=clamp((z-step-.30)/.44,0,1),rise=f*f*(3-2*f),d=c.len*(step+rise)/n;
     const at=d=>{d=clamp(d,0,c.len);let sofar=0;for(let j=0;j<c.climbLengths.length;j++){const l=c.climbLengths[j];if(d<=sofar+l+1e-9||j===c.climbLengths.length-1)return mix(c.climbPath[j],c.climbPath[j+1],clamp((d-sofar)/l,0,1));sofar+=l}return c.b};
@@ -131,7 +191,7 @@ const E=(function engine(){
 })();const {p,dist,clamp,mix,simplify,presets,plan,sample}=E;
 const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
 let plotted=false,presetKey='',paths=[],asymptotes=[],history=[],tool="draw",mode="edit",drag=null,script=null,elapsed=0,playing=false,W=1000,H=600,S=45,cam=p(0,0),lastTime=0,phase=0;
-const labels={faceplant:"Face-first landing!",getup:"Getting back up",ready:"Ready",run:"Running",struggle:"Uphill struggle",downhill:"Downhill run",slide:"Sliding",climb:"Climbing",crest:"Knee-first ledge exit",brace:"Bracing for descent",recover:"Regaining balance",prepare:"Preparing to jump",jump:"Jumping",ledgeJump:"Jumping to grab ledge",wallJump:"Jumping to grip wall",ledgePull:"Pulling over ledge",miss:"Missed jump",land:"Landing",wobble:"Balancing",wallImpact:"Head impact and recovery",splat:"Splat!",peel:"Recovering",slip:"Losing grip",fall:"Falling",celebrate:"Made it!",look:"Looking for the path",realize:"Uh-oh!",relief:"Made it… whew!"};
+const labels={faceplant:"Face-first landing!",getup:"Getting back up",ready:"Ready",run:"Running",struggle:"Uphill struggle",downhill:"Downhill run",slide:"Sliding",climb:"Climbing",crest:"Knee-first ledge exit",brace:"Bracing for descent",recover:"Regaining balance",prepare:"Preparing to jump",jump:"Jumping",ledgeJump:"Jumping to grab ledge",wallJump:"Jumping to grip wall",ledgePull:"Pulling over ledge",miss:"Missed jump",land:"Landing",wobble:"Balancing",wallImpact:"Head impact and recovery",splat:"Splat!",peel:"Recovering",slip:"Losing grip",fall:"Falling",dropOut:"Losing footing and falling",dropIn:"Falling on far side",steepFall:"Falling down steep descent",celebrate:"Made it!",look:"Looking for the path",realize:"Uh-oh!",relief:"Made it… whew!"};
 const clone=v=>JSON.parse(JSON.stringify(v));const hints={draw:"Drag to draw a curve. Leave empty space to create a break.",segment:"Drag from one endpoint to another to create a straight segment.",point:"Click to place an isolated point.",move:"Drag a point or an entire connected stroke.",erase:"Drag across the graph to erase parts of the path."};
 function snapshot(){history.push(clone({paths,asymptotes,plotted,presetKey}));if(history.length>60)history.shift();$("undo").disabled=false}
 function undo(){if(!history.length)return;const a=history.pop();paths=a.paths;asymptotes=a.asymptotes;plotted=!!a.plotted;presetKey=a.presetKey||'';$("preset").value=plotted?presetKey:'';$("undo").disabled=!history.length;render()}
@@ -1409,6 +1469,29 @@ function wallJumpFlight(q){
  if(gap<0)M=shiftMotion(M,mul2(N,-gap));
  return M;
 }
+// Put the body outline (rather than a fixed hip offset) against the landing
+// surface. All limbs retain their approved lengths and the pose remains intact.
+function groundedAction(rig,phase,ang=0){
+ const M=actionNormalized(rig,[0,0],phase),P=M.P;
+ let floor=Math.max(P.head[1]+41.25,P.sh[1]+16,P.hip[1]+16);
+ for(const L of P.limbs){
+  floor=Math.max(floor,L.k[1]+8,L.el[1]+7,L.hand[1]+9);
+  for(const v of [[-9,10],[23,10],[26,6],[21,1],[-11,0],[-7,-7]])floor=Math.max(floor,L.f[1]+mrot(v,L.shoe.a)[1]+1);
+ }
+ return normalized(P,[0,-floor],-ang,phase);
+}
+function dropMotion(q){
+ const c=q.clip,u=q.u,phase=q.t/.8;
+ if(q.type==="dropOut"){
+  const Q=ArenaAction.actionAt(.95+1.19*u,"fall");
+  return groundedAction(Q.rig,phase);
+ }
+ const Q=ArenaAction.actionAt(2.15+.35*u,"fall");
+ const ang=(c.ang||0)*msmooth(clamp((u-.60)/.4,0,1));
+ const airborne=groundedAction(Q.rig,phase,ang);
+ const prone=groundedAction(ArenaAction.prone,phase,c.ang||0);
+ return blendMotion(airborne,prone,msmooth(clamp((u-.78)/.22,0,1)));
+}
 function motionCore(q){
  const c=q.clip,u=q.u,a=motionAngle(q),ph=stridePhase(q),time=q.t,beat=Math.max(.001,c.beatEnd-c.beatStart),z=clamp((time-c.beatStart)/beat,0,1),base=()=>normalized(ArenaBase.pose(ph,"exaggerated"),[0,-ArenaBase.ground],0,ph);
  if(q.type==="run"||q.type==="struggle"||q.type==="downhill"){
@@ -1455,6 +1538,12 @@ function motionCore(q){
   else {t=mlerp(J.launch,J.land,u);dx=mlerp(launchX,landX,msmooth(u))}
   const P=ArenaJump.jumpAt(t,kind).P;
   return normalized(P,[dx,-ArenaJump.ground],0,t/.8);
+ }
+ if(["dropOut","dropIn","steepFall"].includes(q.type))return dropMotion(q);
+ if(q.type==="faceplant"&&c.surfaceLanding)return groundedAction(ArenaAction.prone,time/.8,c.ang);
+ if(q.type==="getup"&&c.surfaceLanding){
+  const Q=ArenaAction.actionAt(1.75+1.55*u,"faceplant");
+  return groundedAction(Q.rig,time/.8,c.ang);
  }
  if(q.type==="fall"){
   // Approved tumble, then face-first arrival on the designated asymptote continuation.
@@ -1508,7 +1597,10 @@ function mappedMotion(q){
   P=blendMotion(A,P,w);
  }
  // Interpolate at state boundaries. No per-graph-sample restart of the gait.
- const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump");
+ const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump")||q.type==="dropIn"||(q.type==="getup"&&c.surfaceLanding);
+ if((q.type==="dropOut"||q.type==="steepFall")&&after<.15){
+  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),v=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),v),P,msmooth(after/.15))}
+ }
  if(q.type==="wallImpact"&&after<.14){
   const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),offset),P,msmooth(after/.14));P=clearIncoming(P,q,c.impactAnchor,c.ang)}
  }
@@ -1520,7 +1612,7 @@ function mappedMotion(q){
   if(after<.44)P=clearWallHead(P,q,c.impactAnchor,c.impactIncoming,c.ang);
  }
  const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):["crest","ledgePull"].includes(c.previousBeat)?.22:q.type==="climb"?.22:.15;
- if(c.previousBeat&&!matchedJumpBoundary&&after<blendTime&&q.type!=="fall"&&q.type!=="faceplant"&&q.type!=="crest"&&q.type!=="wallImpact"&&c.previousBeat!=="wallImpact"){
+ if(c.previousBeat&&!matchedJumpBoundary&&after<blendTime&&q.type!=="fall"&&q.type!=="faceplant"&&q.type!=="crest"&&q.type!=="wallImpact"&&c.previousBeat!=="wallImpact"&&q.type!=="dropOut"&&q.type!=="steepFall"){
   const previous=beatEndSample(q);
   if(previous)P=blendMotion(motionCore(previous),P,msmooth(after/blendTime));
  }
