@@ -62,11 +62,11 @@ const E=(function engine(){
  
  route: for(let j=0;j<items.length;j++){
   const s=items[j],next=items[j+1],full=s.pts.filter((q,i,a)=>i===0||dist(q,a[i-1])>1e-5);
-  let pts=full,last=pts.at(-1),asymRelease=false;
+  let pts=full,last=pts.at(-1);
   if(s.end==="asymptote"&&next&&full.length>2){
    // Stop following the near-vertical tail as soon as footing is lost.
    const i=full.findIndex((q,i)=>i>0&&steep(full[i-1],q));
-   if(i>0){pts=full.slice(0,i);last=pts.at(-1);asymRelease=true;}
+   if(i>0){pts=full.slice(0,i);last=pts.at(-1);}
   }
   if(pts.length===1){
    // Usually rebound from an isolated point. Recover balance only on every fourth
@@ -93,9 +93,10 @@ const E=(function engine(){
      let k=i;while(k+1<pts.length&&steep(pts[k],pts[k+1]))k++;
      if(lengths[k]-lengths[i-1]>=.65){
       const hit=landingOn(pts,k);
-      if(hit&&hit.q.y<a.y-.4&&hit.q.x>a.x+1e-6){
+      if(hit&&hit.q.y<a.y-.4&&hit.q.x>=a.x-1e-6){
        const q=hit.q,dx=q.x-a.x,dy=q.y-a.y;
        const clear=pts.slice(i,hit.index+1).every(v=>{
+        if(dx<1e-6)return Math.abs(v.x-a.x)<1e-6&&v.y<=a.y+1e-6&&v.y>=q.y-1e-6;
         const u=clamp((v.x-a.x)/dx,0,1);return v.y<=a.y+dy*u*u+.0001
        });
        if(clear){add("steepFall",a,q,flightDuration(a,q),{ang:hit.ang,surfaceLanding:true});recover(q,hit.ang);mishaps++;i=hit.index;lastAct="run";continue;}
