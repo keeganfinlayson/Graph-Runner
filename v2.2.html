@@ -20,7 +20,7 @@ const E=(function engine(){
    for(let i=1;i<arr.length-1;i++){const q=arr[i],t=l?clamp(((q.x-a.x)*dx+(q.y-a.y)*dy)/l,0,1):0,d=dist(q,p(a.x+t*dx,a.y+t*dy));if(d>max){max=d;k=i}}
    return max>tol?simplify(arr.slice(0,k+1),tol).slice(0,-1).concat(simplify(arr.slice(k),tol)):[a,b];
  };
- const RULES=Object.freeze({jumpX:3.55,jumpUp:2.4,jumpDown:4.5,jumpRadius:4.25,minJumpForward:1.20,ledgeMinRise:1.65,ledgeMaxAngle:Math.PI/6,ledgeMinLength:1.2,grabForward:.15,grabPreferredForward:1.0,grabMinRise:-.65,grabMaxRise:2.4,wallRunup:1.40,walkGrade:.66,climbGrade:.94,slideGrade:-.86,fallSlope:2.8,fallVx:2.6,fallGravity:12,fallVy:.35,fallMaxTime:2.5});
+ const RULES=Object.freeze({jumpX:3.55,jumpUp:2.4,jumpDown:4.5,jumpRadius:4.25,minJumpForward:1.20,ledgeMinRise:1.65,ledgeMaxAngle:Math.PI/6,ledgeMinLength:1.2,grabForward:1.50,grabPreferredForward:1.55,grabMinRise:-.65,grabMaxRise:2.4,wallRunup:1.85,walkGrade:.66,climbGrade:.94,slideGrade:-.86,fallSlope:2.8,fallVx:2.6,fallGravity:12,fallVy:.35,fallMaxTime:2.5});
  const jumpAllowed=(dx,dy)=>dx>=RULES.minJumpForward-1e-8&&dx<=RULES.jumpX+1e-8&&dy<=RULES.jumpUp+1e-8&&dy>=-RULES.jumpDown-1e-8&&Math.hypot(dx,dy)<=RULES.jumpRadius+1e-8;
  const gripAllowed=(dx,dy)=>dx>=RULES.grabForward&&dx<=RULES.jumpX+1e-8&&dy>=RULES.grabMinRise&&dy<=RULES.grabMaxRise&&Math.hypot(dx,dy)<=RULES.jumpRadius+1e-8;
  const presets={
@@ -226,7 +226,7 @@ const E=(function engine(){
     add("ledgeJump",launch,hang,clamp(.55+Math.hypot(hx,hy)*.22,.65,1.4)/flightRate,{arc:.32,ledgeAnchor:b,platformAngle:theta});
     add("ledgePull",hang,stand,.95,{ledgeAnchor:b,platformAngle:theta,ang:theta});
     next.pts=[stand,...next.pts.slice(1)];
-   }else{const end=p(last.x+Math.min(2.65,Math.max(.55,dx*.52)),last.y-.95);add("miss",last,end,.8/flightRate,{arc:1.35});fail(end,"Gap is out of reach",.85);break}
+   }else{const end=p(last.x+Math.min(2.65,Math.max(RULES.minJumpForward,dx*.52)),last.y-.95);add("miss",last,end,.8/flightRate,{arc:1.35});fail(end,"Gap is out of reach",.85);break}
   }
  }
  // Group adjacent locomotion clips into acting beats, preserving the exact graph geometry.
@@ -348,13 +348,13 @@ function stageClimbs(result){
    const target=rise.at(-1).b,ang=rest[0].ang;
    // A steady straight portion must contain the grip and the initial climb.
    if(rise.every(c=>Math.abs(c.ang-ang)<.10)&&Math.abs(ang-initial.ang)<.10){
-    let remaining=RULES.wallRunup,cut=out.length;
+    const runup=RULES.wallRunup/Math.max(.5,Math.cos(prior.ang));let remaining=runup,cut=out.length;
     while(cut>0&&remaining>1e-8){
      const c=out[cut-1];if(!["run","struggle"].includes(c.type)||Math.abs(c.ang-prior.ang)>.12||!c.len)break;
      remaining-=c.len;cut--;
     }
     if(remaining<=0){
-     const takeoffParts=out.slice(cut),[before]=split(takeoffParts,sum(takeoffParts)-RULES.wallRunup);
+     const takeoffParts=out.slice(cut),[before]=split(takeoffParts,sum(takeoffParts)-runup);
      out.splice(cut,out.length-cut,...before);
      const launch=before.at(-1)?.b||takeoffParts[0].a;
      out.push({...initial,type:"prepare",a:launch,b:launch,d:.10,len:0,ang:prior.ang,approaching:false,remaining:0});
