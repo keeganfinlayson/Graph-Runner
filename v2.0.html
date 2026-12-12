@@ -1700,7 +1700,7 @@ function parseEquation(raw){
  const f=sum();if(i!==tokens.length)throw Error("Check the expression.");return f;
 }
 function eqType(expr){return /^\s*x\s*=/.test(expr)?"vertical":/^\s*\(/.test(expr)&&expr.includes(",")?"point":"function"}
-function scalar(v){const f=parseEquation(v);if(/\bx\b/.test(v))throw Error("Use a constant.");const n=f(0);if(!Number.isFinite(n)||Math.abs(n)>1000)throw Error("Invalid coordinate.");return n}
+function scalar(v){const f=parseEquation(v);if((v.toLowerCase().match(/[a-z]+/g)||[]).includes("x"))throw Error("Use a constant.");const n=f(0);if(!Number.isFinite(n)||Math.abs(n)>1000)throw Error("Invalid coordinate.");return n}
 function equationPaths(e){
  const kind=eqType(e.expr),lo=Number(e.lo),hi=Number(e.hi),meta={eqId:e.id,group:e.group};
  if(kind==="point"){const m=e.expr.match(/^\s*\(([^,]+),([^,]+)\)\s*$/);if(!m)throw Error("Enter a point as (x, y).");return [{...meta,pts:[p(scalar(m[1]),scalar(m[2]))]}]}
@@ -1731,7 +1731,7 @@ const customExamples={
 };
 function installExamples(){for(const [k,v] of Object.entries(customExamples))presets[k]={name:v.name,paths:[]}}
 function exampleRows(key){
- const custom=customExamples[key];if(custom)return custom.rows.map(([expr,lo,hi,g,dir])=>{const e=makeRow(expr,lo,hi,key+g);if(dir==="down"){e.reverse=true;e.original=equationPaths(e)[0];e.original.pts.reverse()}return e});
+ const custom=customExamples[key];if(custom)return custom.rows.map(([expr,lo,hi,g,dir])=>{const e=makeRow(expr,lo,hi,key+g);if(dir==="down"){e.reverse=true}return e});
  const src=presets[key].paths,rows=[];
  for(let i=0;i<src.length;i++){const s=src[i],g=key+i;
   if(key==="hill"){rows.push(makeRow("y = 2sin(0.48(x+6))",-9,9,g,s));continue}
