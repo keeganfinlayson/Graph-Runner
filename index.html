@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v2.4</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner — v2.5</title><style>
 *{box-sizing:border-box}body{margin:0;background:#e7eef1;color:#233951;font:15px system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,34px);margin:0;letter-spacing:-1px}small{color:#5b7082}.toolbar,.foot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}button,select{font:inherit;background:white;border:1px solid #aebfca;color:#233951;border-radius:8px;padding:9px 13px;cursor:pointer}button:hover{background:#edf6ff}button:focus-visible,select:focus-visible{outline:3px solid #de9e29}button.active{background:#dce9fc;border-color:#5078b6;font-weight:650}.primary{background:#f8cd62;border-color:#c09b3b;font-weight:750}.primary:hover{background:#ffe29a}button:disabled{opacity:.45;cursor:default}.spacer{flex:1}.stage{position:relative;border:2px solid #8196aa;border-radius:12px;overflow:hidden;background:#fff;height:clamp(330px,69vh,760px)}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.hud:empty{display:none}.hud{position:absolute;top:12px;right:12px;background:#fffef4e8;border:1px solid #aebfca;border-radius:8px;padding:8px 12px;pointer-events:none;max-width:65%;font-weight:650}.foot{justify-content:space-between}#hint{flex:1;min-width:180px;color:#4a6275}#seek{flex:1;min-width:90px;accent-color:#466e9f}#timeline{display:flex;align-items:center;gap:9px;flex:1;min-width:200px}#timeline:not(.show){opacity:.45}#pause{min-width:72px}.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chip{font-size:11px;background:#fff;border:1px solid #c7d2dd;border-radius:5px;padding:3px 6px}.chip.current{background:#f8cd62;border-color:#c09b3b}.chips[hidden]{display:none}.status{font-variant-numeric:tabular-nums;color:#5b7082;font-size:12px}#tools{display:flex;flex-wrap:wrap;gap:6px}.note{font-size:12px;color:#657888;margin:5px 0} @media(max-width:600px){main{padding:8px}button,select{padding:8px 10px;font-size:13px}.stage{height:57vh}.toolbar{gap:5px}}
  
 body{background:#f1f5f8;color:#24354a}main{max-width:none;padding:10px 16px;min-height:100dvh;display:flex;flex-direction:column;gap:8px}header{min-height:40px}h1{font-size:23px;letter-spacing:-.6px}header small{font-size:11px}header>div>small{display:none}.toolbar,.foot{margin:0;gap:6px}button,select{padding:7px 11px;border-color:#d0dae4;border-radius:7px;font-size:13px}button.active{background:#e2eaf7;border-color:#a5b8d5}.primary{background:#245b9d;color:white;border-color:#245b9d;min-width:108px}.primary:hover{background:#19477e}.stage{border:1px solid #c5d1df;border-radius:10px;height:auto;min-height:300px;flex:1;box-shadow:0 2px 8px #24354a0b}.foot{font-size:12px;min-height:32px}#hint{font-size:12px}#timeline:not(.show){display:none}.speed{display:flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap;padding:0 5px}.speed input{width:90px;accent-color:#245b9d}.speed output{min-width:32px;font-variant-numeric:tabular-nums}details.settings{position:relative}details.settings summary{cursor:pointer;list-style:none;background:white;border:1px solid #d0dae4;border-radius:7px;padding:7px 11px;font-size:13px}details.settings summary::-webkit-details-marker{display:none}.settings-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:white;border:1px solid #d0dae4;border-radius:9px;box-shadow:0 5px 20px #24354a20;padding:12px;display:grid;gap:10px;min-width:190px;font-size:13px}.settings-panel label{display:flex;align-items:center;gap:7px;white-space:nowrap}.chips{max-height:55px;overflow:auto;margin:0}@media(max-width:600px){main{padding:8px;gap:6px}.stage{min-height:280px}.speed input{width:65px}button,select{padding:7px 9px}.toolbar .spacer{display:none}}
-main{height:100dvh}.workspace{display:flex;flex:1;min-height:0;gap:8px}.stage{min-width:0;min-height:0}.equations{width:285px;flex:none;background:white;border:1px solid #c5d1df;border-radius:10px;padding:12px;overflow:auto}.equations[hidden]{display:none}.eqhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.eqrow{border-top:1px solid #e2e8f0;padding:10px 0;display:grid;gap:6px}.eqrow input:not([type=checkbox]){width:100%;min-width:0;padding:7px;border:1px solid #c5d1df;border-radius:5px;font:14px system-ui}.eqdomain{display:flex;gap:5px;align-items:center;font-size:12px}.eqactions{display:flex;gap:6px;align-items:center;font-size:12px}.eqerror{color:#a32929;font-size:12px}.eqinfo{font-size:12px;color:#536779;white-space:pre-line}.eqrow button{padding:4px 8px}@media(max-width:650px){.workspace{position:relative}.equations{position:absolute;right:0;top:0;bottom:0;width:min(285px,90%);z-index:4;box-shadow:0 4px 20px #24354a25}} .viewtools{display:flex;gap:3px}.viewtools button{padding:6px 8px;min-width:30px}.eqrow{border-left:3px solid #6945b5;padding-left:9px}.eqactions{flex-wrap:wrap}.eqdomain input{flex:1}.eqhead{position:sticky;top:-12px;background:white;z-index:2;padding:8px 0}.eqinfo:empty{display:none}.eqrow input[type=checkbox]{accent-color:#6945b5}.eqactions label{display:flex;align-items:center;gap:4px}#eqAdd{width:100%;margin-top:8px}#eqExample{margin-bottom:8px}.eqrow input:focus{outline:2px solid #94b5dc;outline-offset:1px}.stage{flex:1 1 0}.settings-panel{z-index:20}@media(max-height:440px){main{min-height:420px;height:auto}.workspace{min-height:280px}}  .stage canvas{position:absolute;inset:0}.stage #terrain{pointer-events:none}.stage #canvas{z-index:1}.hud{z-index:2}.view-menu{position:relative}.view-menu summary{cursor:pointer;list-style:none;background:#fff;border:1px solid #d0dae4;border-radius:7px;padding:7px 11px;font-size:13px}.view-menu summary::-webkit-details-marker{display:none}.view-menu .settings-panel{left:0;right:auto;min-width:175px}.view-menu .viewtools{display:grid;grid-template-columns:1fr 1fr;gap:5px}.view-menu button{width:100%;white-space:nowrap}.toolbar #tools{gap:4px}.toolbar .spacer{min-width:0}.equations{overscroll-behavior:contain}</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v2.4</small></h1><small>Draw a graph. See how your runner gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
+main{height:100dvh}.workspace{display:flex;flex:1;min-height:0;gap:8px}.stage{min-width:0;min-height:0}.equations{width:285px;flex:none;background:white;border:1px solid #c5d1df;border-radius:10px;padding:12px;overflow:auto}.equations[hidden]{display:none}.eqhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.eqrow{border-top:1px solid #e2e8f0;padding:10px 0;display:grid;gap:6px}.eqrow input:not([type=checkbox]){width:100%;min-width:0;padding:7px;border:1px solid #c5d1df;border-radius:5px;font:14px system-ui}.eqdomain{display:flex;gap:5px;align-items:center;font-size:12px}.eqactions{display:flex;gap:6px;align-items:center;font-size:12px}.eqerror{color:#a32929;font-size:12px}.eqinfo{font-size:12px;color:#536779;white-space:pre-line}.eqrow button{padding:4px 8px}@media(max-width:650px){.workspace{position:relative}.equations{position:absolute;right:0;top:0;bottom:0;width:min(285px,90%);z-index:4;box-shadow:0 4px 20px #24354a25}} .viewtools{display:flex;gap:3px}.viewtools button{padding:6px 8px;min-width:30px}.eqrow{border-left:3px solid #6945b5;padding-left:9px}.eqactions{flex-wrap:wrap}.eqdomain input{flex:1}.eqhead{position:sticky;top:-12px;background:white;z-index:2;padding:8px 0}.eqinfo:empty{display:none}.eqrow input[type=checkbox]{accent-color:#6945b5}.eqactions label{display:flex;align-items:center;gap:4px}#eqAdd{width:100%;margin-top:8px}#eqExample{margin-bottom:8px}.eqrow input:focus{outline:2px solid #94b5dc;outline-offset:1px}.stage{flex:1 1 0}.settings-panel{z-index:20}@media(max-height:440px){main{min-height:420px;height:auto}.workspace{min-height:280px}}  .stage canvas{position:absolute;inset:0}.stage #terrain{pointer-events:none}.stage #canvas{z-index:1}.hud{z-index:2}.view-menu{position:relative}.view-menu summary{cursor:pointer;list-style:none;background:#fff;border:1px solid #d0dae4;border-radius:7px;padding:7px 11px;font-size:13px}.view-menu summary::-webkit-details-marker{display:none}.view-menu .settings-panel{left:0;right:auto;min-width:175px}.view-menu .viewtools{display:grid;grid-template-columns:1fr 1fr;gap:5px}.view-menu button{width:100%;white-space:nowrap}.toolbar #tools{gap:4px}.toolbar .spacer{min-width:0}.equations{overscroll-behavior:contain}</style></head><body><main><header><div><h1>Graph Runner <small style="font-size:13px;letter-spacing:0">v2.5</small></h1><small>Draw a graph. See how your runner gets across it.</small></div><select id="preset" aria-label="Example graphs"><option value="">Examples…</option></select></header>
 <div class="toolbar"><div id="tools"><button data-tool="draw" class="active">Draw</button><button data-tool="segment">Segment</button><button data-tool="point">Point</button><button data-tool="move">Move</button><button data-tool="erase">Erase</button></div><button id="undo">Undo</button><button id="clear">Clear</button><details class="view-menu" id="viewMenu"><summary>View</summary><div class="settings-panel"><div class="viewtools"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitView">Fit graph</button><button id="resetView">Reset view</button></div><button data-tool="pan">Pan graph</button><label><input id="quadrant" type="checkbox"> First quadrant</label></div></details><span class="spacer"></span><button id="edit" disabled>Edit graph</button><button class="primary" id="run">▶ Run</button><label class="speed">Speed <input id="speed" type="range" min="0.5" max="4" step="0.25" value="1.5" aria-label="Playback speed"><output id="speedValue">1.5×</output></label><button id="eqToggle" aria-expanded="false">Equations</button><details class="settings"><summary>Settings</summary><div class="settings-panel" id="settingsPanel"><label>Character <select id="costume" aria-label="Runner character"><option value="classic">Classic</option><option value="princess">Princess</option></select></label><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="snap" type="checkbox"> Snap to grid</label><label><input id="beats" type="checkbox"> Show movements</label></div></details></div>
 <div class="workspace"><div class="stage"><canvas id="terrain" aria-hidden="true"></canvas><canvas id="canvas" aria-label="Graph drawing and animated playback area"></canvas><div class="hud" id="hud">Draw a path</div></div><aside class="equations" id="eqPanel" hidden><div class="eqhead"><strong>Equations</strong><button id="eqClose" aria-label="Close equations">×</button></div><div id="eqExample" class="eqinfo"></div><div id="eqRows"></div><button id="eqAdd">+ Add equation</button><p class="eqinfo">Use y = f(x), x = constant, or a point (x, y). Enter ^, sqrt, abs, sin, cos, tan, pi. Angles in radians. Bounds restrict each pathway.</p></aside></div>
 <div class="foot"><div id="hint">Drag to draw a curve. Leave empty space to create a break.</div><div id="timeline"><input type="range" id="seek" disabled min="0" max="1000" value="0" aria-label="Animation timeline"><span class="status" id="clock"></span></div></div><div id="chips" class="chips" hidden></div><p class="note" hidden>The same coordinate plane is used for drawing and playback. Graph segments and isolated points remain unchanged during animation. Jumps and falls are character movements, not graph connections. Paths are traversed from their leftmost starting component; reverse-directed strokes are normalized by their endpoints. Undo restores the previous edit.</p></main>
@@ -1654,9 +1654,10 @@ function beatEndSample(q){
  for(let j=i-1;j>=0;j--){const prev=script.clips[j];if(prev.t+prev.d<=c.beatStart+.000001)return {...sample(script,Math.max(0,prev.t+prev.d-1e-8)),u:1,t:prev.t+prev.d}}
  return null;
 }
-function mappedMotion(q){
+function mappedMotion(q,princess=false){
+ const core=princess?PrincessMotion.core:motionCore;
  const c=q.clip,after=q.t-c.beatStart,before=c.beatEnd-q.t;
- let P=motionCore(q);
+ let P=core(q);
  // Anticipate the skid with the approved run-to-skid clip.
  if(motionTypes.has(q.type)&&q.type!=="slide"&&c.nextBeat==="slide"&&before<.28){
   const w=msmooth(1-before/.28),B=normalized(ArenaTerrain.clipPose((.72+.48*w)/3.6,"skid"),[0,-ArenaTerrain.ground],-motionAngle(q),stridePhase(q));
@@ -1674,13 +1675,13 @@ function mappedMotion(q){
  // Interpolate at state boundaries. No per-graph-sample restart of the gait.
  const matchedJumpBoundary=(["jump","miss","ledgeJump","wallJump"].includes(q.type)&&c.previousBeat==="prepare")||(q.type==="land"&&c.previousBeat==="jump")||q.type==="ledgePull"||(q.type==="climb"&&c.previousBeat==="wallJump")||q.type==="dropIn"||q.type==="getup"||(q.type==="faceplant"&&c.surfaceLanding);
  if((q.type==="dropOut"||q.type==="steepFall")&&after<.15){
-  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),v=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),v),P,msmooth(after/.15))}
+  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),v=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(core(prev),v),P,msmooth(after/.15))}
  }
  if(q.type==="wallImpact"&&after<.14){
-  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),offset),P,msmooth(after/.14));P=clearIncoming(P,q,c.impactAnchor,c.ang)}
+  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(core(prev),offset),P,msmooth(after/.14));P=clearIncoming(P,q,c.impactAnchor,c.ang)}
  }
  if(q.type==="climb"&&c.previousBeat==="wallImpact"&&after<.44){
-  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(motionCore(prev),offset),P,msmooth(after/.44))}
+  const prev=beatEndSample(q);if(prev){const k=105/(script?.scale||1),offset=[(prev.x-q.x)*k,-(prev.y-q.y)*k];P=blendMotion(shiftMotion(core(prev),offset),P,msmooth(after/.44))}
  }
  if(q.type==="climb"&&c.impactAnchor){
   P=clearIncoming(P,q,c.impactAnchor,c.impactIncoming,c.ang);
@@ -1689,7 +1690,7 @@ function mappedMotion(q){
  const blendTime=c.pointTransfer?Math.min(.075,c.d*.55):["crest","ledgePull","getup"].includes(c.previousBeat)?.22:q.type==="climb"?.22:.15;
  if(c.previousBeat&&!matchedJumpBoundary&&after<blendTime&&q.type!=="fall"&&q.type!=="faceplant"&&q.type!=="crest"&&q.type!=="wallImpact"&&c.previousBeat!=="wallImpact"&&q.type!=="dropOut"&&q.type!=="steepFall"){
   const previous=beatEndSample(q);
-  if(previous)P=blendMotion(motionCore(previous),P,msmooth(after/blendTime));
+  if(previous)P=blendMotion(core(previous),P,msmooth(after/blendTime));
  }
  if(q.type==="wallImpact")P=clearWallHead(P,q,c.impactAnchor,c.ang,c.wallAngle,0);
  if(motionTypes.has(q.type)&&c.nextBeat==="wallImpact"&&before<.8){
@@ -1698,43 +1699,157 @@ function mappedMotion(q){
  }
  return P;
 }
-function princessPosture(P,q){
- // Preserve foot and hand contact positions, especially during climbing and grabs.
- const weights={run:.78,downhill:.60,struggle:.40,prepare:.20,jump:.30,land:.25,look:.75,idle:.85,finish:.85};
- const c=q.clip,w=weights[q.type]||0;if(!w)return P;
- const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
- const a=smooth((q.t-c.beatStart)/.18),b=smooth((c.beatEnd-q.t)/.18);
- const prev=weights[c.previousBeat]||0,next=weights[c.nextBeat]||0;
- const amount=w+(prev-w)*(1-a)*.5+(next-w)*(1-b)*.5;
- const dx=P.sh[0]-P.hip[0],dy=P.sh[1]-P.hip[1];if(dy>=-8)return P;
- const angle=Math.atan2(dx,-dy),length=Math.hypot(dx,dy),target=angle*(1-amount);
- const sh=[P.hip[0]+length*Math.sin(target),P.hip[1]-length*Math.cos(target)];
- const sx=sh[0]-P.sh[0],sy=sh[1]-P.sh[1];
- const head=[sh[0]+(P.head[0]-P.sh[0])*(1-.65*amount),sh[1]+P.head[1]-P.sh[1]];
- const limbs=P.limbs.map(L=>{const root=[L.root[0]+sx,L.root[1]+sy],el=[L.el[0]+sx*.65,L.el[1]+sy*.65],hand=[L.hand[0]+sx*.35,L.hand[1]+sy*.35];return {...L,root,el,hand}});
- return {...P,sh,head,limbs};
-}
-function drawPrincess(P,phase){
+// Princess motion v2.5. All positions are rig units relative to the graph sample.
+// Analytic contacts and deterministic secondary motion also work under timeline scrubbing.
+const PrincessMotion=(()=>{
+ const R=Math.PI/180,T=2*Math.PI,period=158,duty=.43;
+ const mod=n=>((n%1)+1)%1, ease=msmooth, mix=mlerp, pt=mpt, add=madd;
+ const arc=(u,h)=>h*Math.sin(Math.PI*clamp(u,0,1))**2;
+ const phase=q=>((q.clip.travel||0)+(q.clip.len||0)*q.u)*105/period;
+ function rig(hip,lean,headOffset,headPitch,feet,hands,arms=[1,1],knees=[-1,-1]){
+  const sh=add(hip,[60*Math.sin(lean*R),-60*Math.cos(lean*R)]);
+  const P={hip,sh,head:add(sh,headOffset),headPitch:headPitch*R,limbs:[]};
+  for(let i=0;i<2;i++){
+   const root=add(sh,[i?-2:2,i?-1:1]),leg=recoveryIK(hip,feet[i].slice(0,2),42,42,knees[i]),arm=recoveryIK(root,hands[i],29,26,arms[i]);
+   P.limbs.push({legRoot:hip,k:leg.mid,f:leg.end,root,el:arm.mid,hand:arm.end,contact:!!feet[i][3],shoe:{a:feet[i][2]*R,pivot:0}});
+  }
+  return P;
+ }
+ function gait(ph,slope=0){
+  const a=clamp(slope/R,-50,50),lean=9+.72*a,hip=[0,-78+2.8*Math.cos(2*T*(ph-duty/2))],feet=[],hands=[];
+  const sh=add(hip,[60*Math.sin(lean*R),-60*Math.cos(lean*R)]);
+  for(let i=0;i<2;i++){
+   const p=mod(ph+i*.5),on=p<duty, s=(p-duty)/(1-duty);
+   // During stance the shoe moves backwards at exactly the graph travel speed.
+   const x=on?period*(duty/2-p):mix(-period*duty/2,period*duty/2,ease(s))-period*(1-duty)*Math.sin(T*s)/(2*Math.PI);
+   const y=on?-10:-10-arc(s,33),angle=on?0:-17*Math.sin(T*s);
+   feet.push([x,y,angle,on]);
+   const swing=Math.cos(T*(p-duty/2)),hand=[sh[0]-23*swing,sh[1]+35-7*Math.abs(swing)];
+   hands.push(hand);
+  }
+  return rig(hip,lean,[7,-43],.52*a+3+2*Math.sin(T*ph),feet,hands,[1,1]);
+ }
+ function run(q){
+  const a=motionAngle(q),ph=phase(q);
+  return normalized(gait(ph,a),[0,0],-a,ph);
+ }
+ function climbPose(step,u,rung=30){
+  const h=-rung*step,lead=step%2,trail=1-lead;
+  // Three-point support: foot lifts, plants, body rises, then low hand reaches.
+  const f=ease(u/.38),lift=ease((u-.25)/.65),reach=ease((u-.43)/.57);
+  const hip=[-60+3*Math.sin(Math.PI*lift),h-rung*lift],feet=[],hands=[];
+  feet[lead]=[-23,h+21,0,true];feet[trail]=[-23-arc(f,12),h+21+rung-2*rung*f,0,f===1||f===0];
+  hands[lead]=[-8,h-80];hands[trail]=[-8-arc(reach,11),h-80+rung-2*rung*reach];
+  return rig(hip,10,[1,-43],-13-5*Math.sin(Math.PI*reach),feet,hands,[1,1]);
+ }
+ function climb(q){
+  const c=q.clip,n=c.climbSteps,z=q.u*n,step=Math.min(n-1,Math.floor(z)),u=clamp(z-step,0,1),rung=c.len*105/n;
+  return normalized(climbPose(step,u,rung),[0,rung*z],Math.PI/2-q.ang,z/2);
+ }
+ // A jump has a distinct anticipation, extension, airborne tuck and soft landing.
+ // The graph supplies the arc and landing location; the rig never changes either.
+ const J=[
+  rig([0,-78],9,[7,-43],2,[[-25,-10,0,true],[25,-10,0,true]],[[24,-103],[-18,-100]]),
+  rig([-6,-57],19,[7,-43],4,[[-25,-10,0,true],[25,-10,0,true]],[[-31,-87],[-24,-88]]),
+  rig([-15,-85],12,[8,-43],-5,[[-16,-12,19,true],[37,-43,-12,false]],[[31,-135],[20,-134]]),
+  rig([-7,-83],10,[8,-43],-6,[[-43,-42,19,false],[33,-49,-6,false]],[[32,-122],[-12,-111]]),
+  rig([0,-77],7,[7,-43],0,[[-22,-37,9,false],[22,-34,0,false]],[[21,-109],[-24,-108]]),
+  rig([-17,-75],4,[7,-43],2,[[-45,-34,10,false],[0,-10,0,true]],[[-18,-109],[31,-113]]),
+  rig([-6,-57],12,[7,-43],4,[[-25,-24,12,false],[0,-10,0,true]],[[20,-84],[-21,-88]]),
+  rig([0,-78],9,[7,-43],2,[[-25,-10,0,true],[25,-10,0,true]],[[24,-103],[-18,-100]])
+ ].map((P,i)=>normalized(P,[0,0],0,i/8));
+ const key=(keys,u)=>{let j=1;while(j<keys.length-1&&u>keys[j][0])j++;const [a,A]=keys[j-1],[b,B]=keys[j];const w=ease((u-a)/(b-a)),M=blendMotion(A,B,w);
+  for(let i=0;i<2;i++){
+   const l=A.P.limbs[i],r=B.P.limbs[i],v=M.P.limbs[i];
+   if(l.contact&&r.contact){
+    const target=pt(l.f,r.f,w),leg=recoveryIK(v.legRoot,target,42,42,-1);
+    v.k=leg.mid;v.f=leg.end;
+   }
+   // A grip that remains at the same point is not interpolated as two free angles.
+   if(Math.hypot(...msub(l.hand,r.hand))<2){
+    const arm=recoveryIK(v.root,pt(l.hand,r.hand,w),29,26,1);v.el=arm.mid;v.hand=arm.end;
+   }
+  }
+  return M};
+ function jump(q){
+  const u=q.u;
+  if(q.type==="prepare")return key([[0,J[0]],[.60,J[1]],[1,J[2]]],u);
+  if(q.type==="land")return key([[0,J[5]],[.44,J[6]],[1,J[7]]],u);
+  return key([[0,J[2]],[.23,J[3]],[.51,J[4]],[1,J[5]]],u);
+ }
+ // Ledge-local choreography. Keep the upper grip at the corner through the pull;
+ // bring the front knee over before shifting the hips to the platform.
+ function exit(u,lead=0,platform=0,wall=Math.PI/2,begin=[0,95],end=[101,0]){
+  const P=(hip,lean,hands,feet,head=[5,-43],look=0)=>{
+   if(lead){hands=hands.slice().reverse();feet=feet.slice().reverse()}
+   return normalized(rig(hip,lean,head,look,feet,hands),[0,0],0,u);
+  };
+  const A=normalized(climbPose(lead,0,30),[0,30*lead],Math.PI/2-wall+platform,u);
+  const start=shiftMotion(A,begin);
+  const K=[
+   [0,start],
+   [.19,P([-57,67],12,[[-8,-8],[-8,24]],[[-23,83,0,true],[-23,103,0,true]],[0,-43],-12)],
+   [.38,P([-55,29],22,[[-8,-8],[-8,-8]],[[-23,59,0,true],[-23,90,0,true]],[-5,-43],-8)],
+   [.55,P([-44,-20],33,[[5,-8],[0,-8]],[[-15,-17,0,false],[-23,40,0,true]],[-1,-43],2)],
+   [.70,P([-4,-45],49,[[33,-8],[10,-8]],[[30,-10,0,true],[-32,-9,0,false]],[7,-42],10)],
+   [.83,P([44,-52],27,[[70,-64],[17,-68]],[[67,-10,0,true],[13,-10,0,true]],[7,-43],5)],
+   [1,P([end[0],end[1]-78],9,[[end[0]+23,end[1]-102],[end[0]-21,end[1]-102]],[[end[0]-25,end[1]-10,0,true],[end[0]+25,end[1]-10,0,true]])]
+  ];
+  return key(K,u);
+ }
+ function aroundLedge(q,isPull){
+  const c=q.clip,k=105/(script?.scale||1),anchor=isPull?c.ledgeAnchor:c.crestAnchor,a=c.platformAngle||0;
+  const local=p=>mrot([(p.x-anchor.x)*k,-(p.y-anchor.y)*k],a);
+  const begin=isPull?[0,95]:local(c.a),end=local(c.b),offset=[(anchor.x-q.x)*k,-(anchor.y-q.y)*k];
+  const u=isPull?mix(.06,1,q.u):q.u;
+  const M=exit(u,c.climbParity||0,a,c.wallAngle||Math.PI/2,begin,end);
+  return shiftMotion(normalized(M.P,[0,0],-a,M.phase),offset);
+ }
+ function core(q){
+  if(["run","struggle","downhill"].includes(q.type))return run(q);
+  if(q.type==="climb"&&q.clip.climbSteps)return climb(q);
+  if(["prepare","jump","miss","land"].includes(q.type))return jump(q);
+  if(q.type==="crest")return aroundLedge(q,false);
+  if(q.type==="ledgePull")return aroundLedge(q,true);
+  if(q.type==="ledgeJump"){
+   const target=aroundLedge({...q,x:q.clip.b.x,y:q.clip.b.y,u:0,clip:{...q.clip,b:q.next?.b||q.clip.b}},true);
+   return clearLedgeFlight(blendMotion(J[2],target,ease(q.u)),q);
+  }
+  if(q.type==="wallJump"){
+   const target=normalized(climbPose(0,0),[0,0],Math.PI/2-q.clip.ang,0);
+   const M=blendMotion(J[2],target,ease(q.u));
+   const k=105/(script?.scale||1),base=q.clip.wallJumpAnchor,N=[-Math.sin(q.clip.ang),-Math.cos(q.clip.ang)],off=[(q.x-base.x)*k,-(q.y-base.y)*k];
+   const gap=dot2(madd(M.P.head,off),N)-36;
+   return gap<0?shiftMotion(M,mul2(N,-gap)):M;
+  }
+  // Retain physical reactions (skid, recoil, falling, faceplant and recovery).
+  return motionCore(q);
+ }
+ return {core,gait,climbPose,exit,period,duty};
+})();
+function drawPrincess(P,phase,q){
  const g=ctx,ink="#592d43",skin="#f6c49c",hair="#794321",pink="#df4387",gold="#f6ce61";
  const line=(pts,c,w)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.lineCap="round";g.lineJoin="round";g.strokeStyle=c;g.lineWidth=w;g.stroke()};
  const shape=(pts,c,w=2.5)=>{g.beginPath();g.moveTo(...pts[0]);for(const v of pts.slice(1))g.lineTo(...v);g.closePath();g.fillStyle=c;g.fill();g.strokeStyle=ink;g.lineWidth=w;g.stroke()};
  const oval=(x,y,rx,ry,c,w=2.5)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=c;g.fill();if(w){g.strokeStyle=ink;g.lineWidth=w;g.stroke()}};
  const axis=Math.atan2(P.sh[0]-P.hip[0],P.hip[1]-P.sh[1]);
- const leg=(i)=>{const L=P.limbs[i],root=L.hip||P.hip;line([root,L.k,L.f],ink,17);line([root,L.k,L.f],i?"#dba18c":skin,12);g.save();g.translate(...L.f);g.rotate(Math.atan2(L.f[1]-L.k[1],L.f[0]-L.k[0])-Math.PI/2);oval(7,5,17,9,i?"#a82d69":"#ec5897");g.restore()};
+ const leg=(i)=>{const L=P.limbs[i],root=L.legRoot||P.hip;line([root,L.k,L.f],ink,17);line([root,L.k,L.f],i?"#dba18c":skin,12);g.save();g.translate(...L.f);g.rotate(L.shoe?.a||0);oval(7,4,16,6,i?"#a82d69":"#ec5897");g.restore()};
  const arm=i=>{const L=P.limbs[i];line([L.root,L.el,L.hand],ink,15);line([L.root,L.el,L.hand],i?"#dba18c":skin,10);oval(...L.root,12,12,i?"#c33c76":"#f269a6");oval(...L.hand,8,8,"#fff1df")};
  // Hair and dress are attached to the same animated skeleton as the classic runner.
- const [hx,hy]=P.head;g.save();g.translate(hx,hy);g.rotate(axis*.7);const sway=4*Math.sin(phase*2*Math.PI);g.beginPath();g.moveTo(-8,-28);g.bezierCurveTo(-42,-42,-44,5,-48,25+sway);g.bezierCurveTo(-58,44+sway,-30,48+sway,-15,28);g.lineTo(8,5);g.closePath();g.fillStyle=hair;g.fill();g.strokeStyle=ink;g.lineWidth=3;g.stroke();g.restore();
+ const [hx,hy]=P.head,face=P.headPitch??axis*.7,climbing=["climb","crest","ledgePull","ledgeJump","wallJump"].includes(q.type);
+ const wave=Math.sin(phase*2*Math.PI),sway=(climbing?2:5)*Math.sin(phase*2*Math.PI-.7);
+ g.save();g.translate(hx,hy);g.rotate(face*.35);g.beginPath();g.moveTo(-8,-28);g.bezierCurveTo(-42,-42,-44,5,-48,25+sway);g.bezierCurveTo(-58,44+sway,-30,48+sway,-15,28);g.lineTo(8,5);g.closePath();g.fillStyle=hair;g.fill();g.strokeStyle=ink;g.lineWidth=3;g.stroke();g.restore();
  leg(1);arm(1);line([P.hip,P.sh],ink,30);line([P.hip,P.sh],pink,25);leg(0);
- g.save();g.translate(...P.hip);g.rotate(axis);const flutter=5*Math.sin(phase*2*Math.PI);shape([[-13,-7],[13,-7],[30,31], [10,39],[-15,38],[-37,27+flutter]],pink);line([[-34,26+flutter],[-15,35],[10,36],[27,30]],gold,4);line([[-12,-5],[12,-5]],gold,5);g.restore();arm(0);
- g.save();g.translate(hx,hy);g.rotate(axis*.7);oval(0,0,34,35,skin,3);g.beginPath();g.moveTo(-32,4);g.bezierCurveTo(-43,-43,19,-47,32,-18);g.quadraticCurveTo(10,-13,-2,-24);g.quadraticCurveTo(-9,-5,-29,9);g.closePath();g.fillStyle=hair;g.fill();g.strokeStyle=ink;g.lineWidth=2.5;g.stroke();oval(-26,7,6,8,skin);oval(-26,15,3,4,gold,1);oval(13,-2,7,10,"#fff",1);oval(16,-1,3.8,6,"#58372a",0);oval(17,-4,1.4,1.7,"#fff",0);line([[7,-15],[18,-17]],hair,2.8);line([[17,15],[23,17],[28,13]],"#a94353",2.5);oval(8,11,5,3,"#ee9b92",0);shape([[-21,-30],[-25,-48],[-10,-41],[0,-57],[12,-42],[25,-49],[20,-30]],gold);oval(0,-42,4,5,"#d94288",1);g.restore();
+ g.save();g.translate(...P.hip);g.rotate(axis*.65);const flutter=(climbing?2:5)*wave,hem=climbing?24:34;shape([[-13,-7],[13,-7],[25,hem-4],[9,hem+3],[-13,hem+2],[-30,hem-5+flutter]],pink);line([[-28,hem-6+flutter],[-13,hem-1],[9,hem],[23,hem-5]],gold,4);line([[-12,-5],[12,-5]],gold,5);g.restore();arm(0);
+ g.save();g.translate(hx,hy);g.rotate(face);oval(0,0,34,35,skin,3);g.beginPath();g.moveTo(-32,4);g.bezierCurveTo(-43,-43,19,-47,32,-18);g.quadraticCurveTo(10,-13,-2,-24);g.quadraticCurveTo(-9,-5,-29,9);g.closePath();g.fillStyle=hair;g.fill();g.strokeStyle=ink;g.lineWidth=2.5;g.stroke();oval(-26,7,6,8,skin);oval(-26,15,3,4,gold,1);oval(13,-2,7,10,"#fff",1);oval(16,-1,3.8,6,"#58372a",0);oval(17,-4,1.4,1.7,"#fff",0);line([[7,-15],[18,-17]],hair,2.8);line([[17,15],[23,17],[28,13]],"#a94353",2.5);oval(8,11,5,3,"#ee9b92",0);shape([[-21,-30],[-25,-48],[-10,-41],[0,-57],[12,-42],[25,-49],[20,-30]],gold);oval(0,-42,4,5,"#d94288",1);g.restore();
 }
 $("costume").onchange=()=>render();
 function runner(q){
- const v=screen(q),M=mappedMotion(q),k=motionScale();
+ const v=screen(q),princess=$("costume").value==="princess",M=mappedMotion(q,princess),k=motionScale();
  ctx.save();ctx.translate(v.x,v.y);ctx.scale(k,k);
  // Terrain renderer supports the approved skid's separated hip roots and subtle yaw.
  // For all other poses its original v9 colors, proportions and line weights are unchanged.
- if($("costume").value==="princess")drawPrincess(princessPosture(M.P,q),M.phase);else ArenaTerrain.drawFigure(M.P,M.phase,"exaggerated");ctx.restore();
+ if(princess)drawPrincess(M.P,M.phase,q);else ArenaTerrain.drawFigure(M.P,M.phase,"exaggerated");ctx.restore();
 }
 function clipQuadrant(){if(!quadrantState)return;const origin=screen(p(0,0)),x=clamp(origin.x,0,W),y=clamp(origin.y,0,H);ctx.beginPath();ctx.rect(x,0,W-x,y);ctx.clip()}
 function drawTerrain(){const key=[W,H,S,cam.x,cam.y,quadrantState,$("grid").checked].join("|");if(mode==="play"&&staticKey===key)return;ctx=terrainCtx;try{ctx.clearRect(0,0,W,H);background();ctx.save();clipQuadrant();graph();ctx.restore()}finally{ctx=actorCtx}staticKey=mode==="play"?key:null}
