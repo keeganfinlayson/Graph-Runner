@@ -34,3 +34,10 @@ Subframe test (peak registration position step, held vs smooth, logical pixels):
 - corner: 18.88 -> 15.1; neither exceeded the >1% sampled intrusion criterion.
 
 **Decision:** continue with complete-drawing sequences and bounded rigid registration interpolation; reject untested limb mesh interpolation for now. Next art work requires explicitly sequenced climb, grip alternation and ledge recovery with hand/foot anchors and verified phase transitions. Do not seek more pose variants without deliberate timing.
+
+## Running-cycle correction (following visual review)
+- The independent pose variations were not a coherent stride. The fifth atlas contains 16 flattened cels, pre-rendered from the princess torso artwork with explicitly authored opposing leg and arm motions.
+- Each half is six support drawings and two flight drawings. At 24 drawing frames/sec the entire cyclic sequence plays at 1.5 strides/sec in chronological order, with no phase-neighbor substitution for running.
+- A planted shoe has a fixed graph-space support target for its stance interval. Offset correction is bounded; registration is not allowed to slide a planted cel between authored drawings.
+- Flat synthetic test: 85 timeline frames, all 16 cels, zero sampled overlap, zero registered primary-anchor error, peak visual correction 6.9 logical px. The two distinct stance intervals and flight intervals and exact phase progression passed automated assertions.
+- Limitations: the offline cels use reused, composited torso artwork; not hand-painted full-body cels. The registered contact point is a shoe pixel, not a physical ankle model. The new run cycle does not fix the unsequenced slope/climb/ledge families, or phase transitions into those movements. Production remains unchanged.
