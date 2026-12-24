@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph Runner · Climbing Animation Workbench</title><style>
+:root{color-scheme:light;--ink:#272f40;--muted:#64738a;--paper:#f6f7fa;--accent:#713b79;--line:#d9dfe8}*{box-sizing:border-box}body{margin:0;background:#e8edf3;color:var(--ink);font:14px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}h1{margin:0;font-size:23px;letter-spacing:-.6px}header a{color:var(--accent);font-weight:650;text-decoration:none}.studio{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px}.stage{min-height:470px;display:flex;position:relative;background:#f9fbfd;border:1px solid var(--line);border-radius:13px;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}aside,.timeline{border:1px solid var(--line);background:#fff;border-radius:13px;padding:16px}h2{margin:0 0 12px;font-size:17px}.muted{color:var(--muted);font-size:12px}.group{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}button,select{font:inherit;border:1px solid #ccd5e1;border-radius:7px;background:#fff;color:var(--ink);padding:8px 12px;cursor:pointer}button:hover,select:hover{background:#f0f1f7}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bd8cc4;outline-offset:2px}.primary{background:var(--accent);color:white;border-color:var(--accent);min-width:95px}.primary:hover{background:#63346b}label{display:flex;align-items:center;gap:8px;cursor:pointer}label input{accent-color:var(--accent)}input[type=range]{width:100%;accent-color:var(--accent)}.timeline{margin-top:14px}.marks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:10px}.mark{padding:9px 3px;font-size:11px;white-space:normal;min-height:44px}.mark.active{background:#f0e3f2;border-color:var(--accent);color:#542563;font-weight:700}.status{font-variant-numeric:tabular-nums;font-size:13px;color:#435169}.phase{font-weight:650;font-size:17px;color:#65396d}.legend{display:flex;gap:7px;align-items:center;margin:5px 0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%}.divider{border-top:1px solid var(--line);padding-top:12px;margin-top:15px}@media(max-width:720px){main{padding:10px}.studio{grid-template-columns:1fr}.stage{min-height:385px}.marks{grid-template-columns:repeat(4,1fr)}header{flex-wrap:wrap}}
+</style></head><body><main><header><div><h1>Climbing animation workbench</h1><div class="muted">Graph Runner · Princess character study · v0.1</div></div><a href="./index.html">Return to Graph Runner</a></header><div class="studio"><div class="stage"><canvas id="stage" aria-label="Animated princess climbing a vertical graph line"></canvas></div><aside><h2>Climbing cycle</h2><div class="phase" id="phase">Grip</div><div class="status" id="status"></div><div class="group"><button class="primary" id="play">Pause</button><button id="prev" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button></div><label>Speed <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label><div class="group"><label>Drawing rate <select id="fps"><option value="12" selected>12 fps</option><option value="24">24 fps</option><option value="60">60 fps</option></select></label></div><div class="divider"><label><input type="checkbox" id="contacts" checked> Show hand and foot contacts</label><label style="margin-top:12px"><input type="checkbox" id="mesh"> Show deformation contours</label><label style="margin-top:12px"><input type="checkbox" id="onion"> Previous and next drawings</label><label style="margin-top:12px"><input type="checkbox" id="follow" checked> Follow character</label></div><div class="divider muted"><div class="legend"><span class="dot" style="background:#228569"></span> Anchored support</div><div class="legend"><span class="dot" style="background:#d88437"></span> Repositioning</div><p>Scrub the authored drawings to examine reach, plant, pull and recovery. The game movement engine is not modified.</p></div></aside></div><div class="timeline"><div class="group" style="margin:0 0 8px;justify-content:space-between"><h2 style="margin:0">Pose timeline</h2><span class="status" id="clock"></span></div><input id="seek" aria-label="Animation time" type="range" min="0" max="1000" value="0"><div class="marks" id="marks"></div></div></main>
+<script>
+'use strict';
+// Pose artwork derived from Keegan's original December 23 profile/reach, pull,
+// step-up and graph-line character sheets. This file is an isolated prototype.
+// Coordinates are authored contour control points in wall-local units; y is down.
+const STEP=72, HALF=.94, DURATION=2*HALF, WALL=0;
+const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t), clamp=(t,a,b)=>Math.max(a,Math.min(b,t));
+const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+const pt=(x,y)=>[x,y];
+// Lead/trail entries explicitly describe elbow, wrist, knee, ankle, and body.
+// One full half-cycle changes only one contact at a time. The following half
+// swaps near/far ownership and translates the drawings upward by one rung.
+const KEYS=[
+ {t:0,name:'Grip',hip:[-84,0],sh:[-72,-60],head:[-77,-112],he:[[-30,-103],[-30,-48]],hw:[[-15,-148],[-15,-76]],ke:[[-29,25],[-46,89]],an:[[-12,74],[-12,146]],hair:0,skirt:0,tilt:-.12},
+ {t:.20,name:'Lift foot',hip:[-88,3],sh:[-77,-58],head:[-80,-109],he:[[-31,-105],[-31,-49]],hw:[[-15,-148],[-15,-76]],ke:[[-29,25],[-58,30]],an:[[-12,74],[-44,84]],hair:3,skirt:-9,tilt:-.13},
+ {t:.43,name:'Plant',hip:[-82,-14],sh:[-71,-69],head:[-74,-121],he:[[-32,-114],[-32,-53]],hw:[[-15,-148],[-15,-76]],ke:[[-30,21],[-32,-37]],an:[[-12,74],[-12,2]],hair:5,skirt:-13,tilt:-.09},
+ {t:.68,name:'Pull',hip:[-76,-53],sh:[-66,-110],head:[-70,-162],he:[[-37,-126],[-39,-96]],hw:[[-15,-148],[-15,-76]],ke:[[-46,37],[-32,-18]],an:[[-12,74],[-12,2]],hair:10,skirt:6,tilt:-.05},
+ {t:1,name:'Next grip',hip:[-84,-72],sh:[-72,-132],head:[-77,-184],he:[[-30,-120],[-30,-175]],hw:[[-15,-148],[-15,-220]],ke:[[-46,17],[-29,-47]],an:[[-12,74],[-12,2]],hair:0,skirt:0,tilt:-.12}
+];
+function pose(time){
+ const half=Math.floor(time/HALF), u=clamp(time/HALF-half,0,1);let j=1;while(j<KEYS.length-1&&u>KEYS[j].t)j++;
+ const a=KEYS[j-1],b=KEYS[j],w=ease((u-a.t)/(b.t-a.t)),p={};
+ for(const k of ['hip','sh','head'])p[k]=mix(a[k],b[k],w);
+ for(const k of ['he','hw','ke','an'])p[k]=a[k].map((v,i)=>mix(v,b[k][i],w));
+ for(const k of ['hair','skirt','tilt'])p[k]=lerp(a[k],b[k],w);
+ // Arc the free glove away from the graph while moving it to the next hold.
+ if(u>.68&&u<1){const v=(u-.68)/.32;p.hw[1][0]-=29*Math.sin(Math.PI*v);p.he[1][0]-=22*Math.sin(Math.PI*v)}
+ // Foot and hand contacts are exact in world space, not derived from body angle.
+ p.handSupport=[true,u<=.68||u>=1];p.footSupport=[true,u<=0||u>=.43];
+ for(const k of ['hip','sh','head'])p[k][1]-=half*STEP;
+ for(const k of ['he','hw','ke','an'])for(const v of p[k])v[1]-=half*STEP;
+ if(half%2!==0)for(const k of ['he','hw','ke','an','handSupport','footSupport'])p[k].reverse();
+ p.name=a.name;p.u=u;p.half=half;return p;
+}
+const canvas=document.querySelector('#stage'),g=canvas.getContext('2d');const $=id=>document.getElementById(id);
+const C={ink:'#421d2e',skin:'#ffc995',skinLight:'#ffdda9',skinShade:'#de996d',hair:'#8e3d22',hairShadow:'#57271b',hairLight:'#b96131',dress:'#db3d70',dressLight:'#ee5986',dressShade:'#ad2856',gold:'#ffc74f',glove:'#fff5ec'};
+function path(fill,fn,stroke=C.ink,w=2.6){g.beginPath();fn();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.stroke()}}
+const M=(x,y)=>g.moveTo(x,y),L=(x,y)=>g.lineTo(x,y),B=(a,b,c,d,e,f)=>g.bezierCurveTo(a,b,c,d,e,f),Q=(a,b,c,d)=>g.quadraticCurveTo(a,b,c,d),Z=()=>g.closePath();
+function ellipse(x,y,rx,ry,fill,stroke=null,w=2,angle=0){path(fill,()=>g.ellipse(x,y,rx,ry,angle,0,Math.PI*2),stroke,w)}
+function translated(p,fn){g.save();g.translate(...p);fn();g.restore()}
+function normal(a,b){const x=b[0]-a[0],y=b[1]-a[1],q=Math.hypot(x,y)||1;return [-y/q,x/q]}
+const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s];
+// A continuous deformable outline: cross-sections at each authored control point
+// are connected by cubic curves; no separate rotating upper/lower limb sprites.
+function ribbon(a,b,c,width,fill,guide){
+ const n0=normal(a,b),n2=normal(b,c),n1=normal(a,c);
+ const x=[add(a,n0,width[0]),add(b,n1,width[1]),add(c,n2,width[2])];
+ const y=[add(a,n0,-width[0]),add(b,n1,-width[1]),add(c,n2,-width[2])];
+ const smooth=(v)=>{Q(...v[1],...mix(v[1],v[2],.65));Q(...v[2],...v[2])};
+ path(fill,()=>{M(...x[0]);smooth(x);L(...y[2]);smooth([...y].reverse());Z()});
+ if(guide){g.save();g.strokeStyle='#55b1ac';g.lineWidth=1.3;g.beginPath();M(...a);L(...b);L(...c);for(let i=0;i<3;i++){M(...x[i]);L(...y[i])}g.stroke();g.restore()}
+}
+function shoe(p,far,planted){translated(p,()=>{if(!planted)g.rotate(-.38);path(far?'#b42955':C.dress,()=>{M(-10,-9);Q(-5,-5,0,-4);Q(12,-7,14,0);Q(12,10,-4,12);Q(-16,10,-15,2);Z()});path(C.skinLight,()=>{M(-10,-7);Q(-1,-3,6,-5);Q(1,3,-10,4);Z()},C.ink,1.6);path(null,()=>{M(-13,6);Q(-2,13,13,3)},'#8d2148',2.2)})}
+function glove(p,far,planted){translated(p,()=>{if(!planted)g.rotate(-.35);path(far?'#efded5':C.glove,()=>{M(-16,4);Q(-20,-4,-12,-12);Q(-6,-20,4,-16);Q(14,-14,15,-7);Q(12,-3,8,-8);Q(10,-2,5,-1);Q(2,1,-2,-5);Q(-2,2,-7,6);Z()});path(null,()=>{M(-1,-13);Q(5,-13,8,-8);M(-8,-12);Q(-4,-7,-6,-3)},'#9b796e',1.2);path(null,()=>{M(-15,4);L(-7,7)},C.ink,2)})}
+function hair(head,flow,tilt){translated(head,()=>{g.rotate(tilt);path(C.hairShadow,()=>{M(-4,-43);B(-53,-55,-63,-15,-47,6);B(-60,2,-78,12,-81,29+flow);B(-89,49+flow,-66,61+flow,-58,44+flow);B(-51,76+flow,-9,67+flow,4,34);B(11,20,29,-20,17,-39);Z()});path(C.hair,()=>{M(-3,-43);B(-40,-48,-60,-12,-40,5);B(-54,6,-77,13,-78,33+flow);B(-66,22+flow,-62,44+flow,-51,43+flow);B(-41,41,-16,30,-6,5);Z()},null);path(C.hairLight,()=>{M(-43,-24);B(-26,-37,-4,-44,13,-37);B(-7,-38,-19,-21,-43,-24);Z()},null);path(null,()=>{M(-47,11);B(-69,18,-73,29+flow,-69,37+flow)},'#a44f27',2.5)})}
+function face(head,tilt){translated(head,()=>{g.rotate(tilt);path(C.skin,()=>{M(-24,-38);B(-10,-46,14,-39,24,-24);Q(30,-16,34,-8);Q(45,-7,37,4);B(40,27,22,42,-4,40);Q(-22,39,-30,24);Q(-46,18,-42,3);Q(-40,-8,-30,-1);Z()});path(C.skinLight,()=>{M(-13,-31);Q(12,-40,26,-19);Q(37,-1,26,17);Q(16,33,-3,34);Q(10,26,9,9);Q(-12,-1,-13,-31);Z()},null);path(C.hair,()=>{M(-39,3);B(-60,-27,-25,-55,6,-47);Q(26,-46,28,-26);B(7,-37,-5,-28,-11,-18);Q(-15,-5,-32,3);Q(-34,-2,-39,3);Z()});path(C.hairLight,()=>{M(-42,-22);Q(-30,-46,4,-45);Q(-15,-40,-25,-29);Q(-32,-22,-42,-22);Z()},null);ellipse(15,-9,9.2,12.9,'#fffaf0',null,0,-.22);ellipse(19,-9,5.5,9,'#4b2634',null,0,-.24);ellipse(20,-13,2.2,3.1,'#fff');path(null,()=>{M(5,-22);Q(12,-28,20,-24)},C.ink,2.5);path(null,()=>{M(6,-16);Q(10,-23,18,-20)},C.ink,1.5);ellipse(15,10,8,5,'#f3a48a');path(null,()=>{M(20,20);Q(28,25,36,17)},'#a94455',2.3);path(null,()=>{M(-36,5);Q(-26,1,-27,12)},'#bf755e',2);ellipse(-24,20,4.4,4.6,C.gold,C.ink,1.5);path(C.gold,()=>{M(-31,-44);L(-40,-64);L(-21,-59);L(-15,-79);L(0,-65);L(12,-77);L(18,-45);Q(-5,-52,-31,-44);Z()});path('#ffdf70',()=>{M(-30,-47);L(-34,-59);L(-20,-55);L(-15,-73);L(-7,-61);L(-9,-51);Z()},null);path('#e95684',()=>{M(-15,-66);L(-9,-61);L(-11,-55);L(-17,-59);Z()},C.ink,1.2)})}
+function dress(p){
+ const hip=p.hip,sh=p.sh;const dx=sh[0]-hip[0];g.save();g.translate(...hip);g.rotate(Math.atan2(dx,hip[1]-sh[1])*.48);
+ path(C.dressShade,()=>{M(-16,-11);Q(-31,8,-39,29+p.skirt);Q(-15,48+p.skirt,12,41);Q(34,39,39,22);Q(27,-4,14,-10);Z()});
+ // Under-skirt scallops are joined to the deforming hem.
+ path('#f8b4cb',()=>{M(-42,27+p.skirt);Q(-45,40+p.skirt,-28,42+p.skirt);Q(-21,51+p.skirt,-6,46+p.skirt);Q(7,52,19,42);Q(36,42,39,28);Z()});
+ path(C.dress,()=>{M(-18,-11);B(-28,-3,-35,12,-46,27+p.skirt);B(-31,41+p.skirt,-8,42+p.skirt,4,38+p.skirt*.4);B(29,32,26,-5,43,-11);Q(27,-20,14,-13);Z()});
+ path(C.dressShade,()=>{M(-8,-8);Q(-28,7,-28,26+p.skirt);Q(-22,20,-17,5);Z()},null);
+ path(C.dressLight,()=>{M(5,-8);Q(-2,5,-8,26+p.skirt*.3);Q(5,18,11,-7);Z()},null);
+ path(C.gold,()=>{M(-46,27+p.skirt);B(-30,35+p.skirt,-8,39+p.skirt,4,34+p.skirt*.4);B(26,27,28,-6,43,-11);L(46,-6);B(36,5,34,31,9,43+p.skirt*.4);B(-9,47+p.skirt,-32,41+p.skirt,-48,32+p.skirt);Z()},C.ink,1.6);
+ g.restore();
+ // Continuous bodice is fitted to authored shoulder + hip, not a rotated cylinder.
+ path(C.dress,()=>{M(hip[0]-16,hip[1]-11);B(hip[0]-18,hip[1]-32,sh[0]-20,sh[1]+4,sh[0]-15,sh[1]-10);Q(sh[0]-1,sh[1]-18,sh[0]+17,sh[1]-7);B(sh[0]+23,sh[1]+10,hip[0]+13,hip[1]-26,hip[0]+15,hip[1]-9);Z()});
+ path(C.dressShade,()=>{M(hip[0]-15,hip[1]-13);Q(hip[0]-18,hip[1]-34,sh[0]-12,sh[1]-5);Q(sh[0]-6,sh[1]+12,hip[0]-3,hip[1]-13);Z()},null);
+ path(C.gold,()=>{M(hip[0]-17,hip[1]-14);Q(hip[0],hip[1]-8,hip[0]+16,hip[1]-13);L(hip[0]+17,hip[1]-6);Q(hip[0],hip[1],hip[0]-18,hip[1]-7);Z()},C.ink,1.6);
+}
+function character(p,{guide=false,alpha=1}={}){
+ g.save();g.globalAlpha=alpha;
+ const leg=i=>{const far=i===1,root=add(p.hip,[far?10:3,far?-2:3]);ribbon(root,p.ke[i],p.an[i],[15,10,7],far?C.skinShade:C.skin,guide);shoe(p.an[i],far,p.footSupport[i])};
+ const arm=i=>{const far=i===1,root=add(p.sh,[far?7:-6,far?-3:2]);ribbon(root,p.he[i],p.hw[i],[12,9,6],far?C.skinShade:C.skin,guide);ellipse(root[0],root[1],16,17,far?C.dressShade:C.dress,C.ink,2.4,-.3);if(!far){ellipse(root[0]-2,root[1]-4,11,10,C.dressLight)}glove(p.hw[i],far,p.handSupport[i])};
+ hair(p.head,p.hair,p.tilt);leg(1);arm(1);leg(0);dress(p);arm(0);face(p.head,p.tilt);
+ if(guide){g.strokeStyle='#26a6a2';g.lineWidth=1.25;g.setLineDash([3,3]);g.beginPath();M(...p.head);L(...p.sh);L(...p.hip);g.stroke();g.setLineDash([]);for(const v of [p.head,p.sh,p.hip,...p.he,...p.ke])ellipse(...v,3,3,'#fff','#179d9a',1.3)}
+ g.restore();
+}
+function contacts(p){for(const [points,active] of [[p.hw,p.handSupport],[p.an,p.footSupport]])for(let i=0;i<2;i++){const q=points[i];ellipse(active[i]?WALL:q[0]+14,q[1],4.8,4.8,active[i]?'#228569':'#d88437','#fff',1.6)}}
+let time=0,playing=true,last=0,rendered=-1,viewW=0,viewH=0;
+const phaseNames=['Grip A','Lift foot B','Plant foot B','Pull & reach B','Grip B','Lift foot A','Plant foot A','Pull & reach A'];
+const positions=Array.from({length:8},(_,i)=>(Math.floor(i/4)+KEYS[i%4].t)*HALF);
+const markers=positions.map((t,i)=>{const b=document.createElement('button');b.className='mark';b.textContent=phaseNames[i];b.onclick=()=>{playing=false;time=t;update();draw(true)};$('marks').appendChild(b);return b});
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);viewW=r.width;viewH=r.height;canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);g.setTransform(dpr,0,0,dpr,0,0);draw(true)}
+function draw(force=false){
+ if(!viewW||!viewH)return;const fps=Number($('fps').value),sampleTime=playing?Math.floor((time+1e-8)*fps)/fps:time,shown=$('follow').checked?sampleTime:((sampleTime%DURATION)+DURATION)%DURATION;
+ if(!force&&shown===rendered)return;rendered=shown;const p=pose(shown),s=Math.min(viewW/320,viewH/($('follow').checked?410:535)),camera=$('follow').checked?p.hip[1]:-86;
+ g.clearRect(0,0,viewW,viewH);g.fillStyle='#f8fbfe';g.fillRect(0,0,viewW,viewH);
+ const wall=viewW*.72,mid=viewH*.52;
+ g.save();g.translate(wall,mid-camera*s);g.scale(s,s);
+ g.strokeStyle='#deebf2';g.lineWidth=1/s;g.beginPath();for(let x=-Math.ceil(wall/s/24)*24;x<(viewW-wall)/s;x+=24){M(x,camera-viewH/s);L(x,camera+viewH/s)}for(let y=Math.floor((camera-viewH/s)/24)*24;y<camera+viewH/s;y+=24){M(-wall/s,y);L((viewW-wall)/s,y)}g.stroke();
+ path(null,()=>{M(0,camera-viewH/s);L(0,camera+viewH/s)},'#7339a5',3.6/s);
+ if($('contacts').checked){for(let y=Math.floor((camera-viewH/s-2)/STEP)*STEP+2;y<camera+viewH/s;y+=STEP)path(null,()=>{M(-19,y);L(5,y)},'#9461bc',2/s)}
+ if($('onion').checked){character(pose(shown-.10),{alpha:.17});character(pose(shown+.10),{alpha:.17})}
+ character(p,{guide:$('mesh').checked});if($('contacts').checked)contacts(p);g.restore();
+ const local=((shown%DURATION)+DURATION)%DURATION;let i=0;for(let j=1;j<positions.length;j++)if(local>=positions[j])i=j;
+ $('phase').textContent=phaseNames[i];$('status').textContent=`${p.handSupport.filter(Boolean).length} hand · ${p.footSupport.filter(Boolean).length} foot contact`;markers.forEach((b,j)=>b.classList.toggle('active',i===j));
+ $('clock').textContent=`${local.toFixed(2)} / ${DURATION.toFixed(2)} s · drawing ${Math.floor(local*fps)+1}`;$('seek').value=Math.round(local/DURATION*1000);
+}
+function update(){$('play').textContent=playing?'Pause':'Play'}
+function animation(now){const dt=last?Math.min(.06,(now-last)/1000):0;last=now;if(playing){time+=dt*Number($('speed').value);draw()}requestAnimationFrame(animation)}
+$('play').onclick=()=>{playing=!playing;update()};$('prev').onclick=()=>{playing=false;time-=1/Number($('fps').value);update();draw(true)};$('next').onclick=()=>{playing=false;time+=1/Number($('fps').value);update();draw(true)};$('seek').oninput=()=>{playing=false;time=+$('seek').value/1000*DURATION;update();draw(true)};
+for(const id of ['fps','contacts','mesh','onion','follow'])$(id).onchange=()=>draw(true);
+new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(animation);
+// Exposed read-only sampling API for regression and visual tests.
+function checkContacts(){let samples=0,locked=0;for(let i=-200;i<1000;i++){const t=i/120,p=pose(t),q=pose(t+1e-5);if(!['head','sh','hip','he','hw','ke','an'].every(k=>p[k].flat().every(Number.isFinite)))throw Error('Nonfinite control point');if(p.handSupport.filter(Boolean).length+p.footSupport.filter(Boolean).length<3)throw Error('Insufficient support');for(const [k,flag] of [['hw','handSupport'],['an','footSupport']])for(let j=0;j<2;j++)if(p[flag][j]&&q[flag][j]){if(Math.hypot(p[k][j][0]-q[k][j][0],p[k][j][1]-q[k][j][1])>=1e-5)throw Error('Contact slide');locked++}samples++}return {samples,locked}}
+window.ClimbWorkbench=Object.freeze({pose,checkContacts,keys:KEYS.map(k=>({name:k.name,t:k.t})),duration:DURATION,half:HALF,step:STEP,seek:t=>{playing=false;time=t;update();draw(true)}});
+</script></body></html>
